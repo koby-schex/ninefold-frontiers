@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live World Five atmospheric and motion-art contract (not a Unity render test)."""
 from pathlib import Path
-r=Path(__file__).resolve().parents[1]
+r=Path(__file__).resolve().parents[2]
 scene=(r/"Assets/Ninefold/Runtime/Presentation/WorldFiveSceneryKit.cs").read_text(encoding="utf-8")
 battle=(r/"Assets/Ninefold/Runtime/Presentation/PlaytestBattlefield.cs").read_text(encoding="utf-8")
 def require(ok,why):
