@@ -26,12 +26,13 @@ internal static class Program
     private static Vector3 Move(Vector3 v,Vector3 pivot,R.BonePose pose,Quaternion q)
         =>Vector3.Transform(v-pivot,q)+pivot+pose.Translation;
     private static void Write(string dir,string label,R.Bond kind,S.Model model,S.Model shelter,
-        R.Plan plan,float fit,Vector3 center,float bottom,bool active,bool protect)
+        R.Plan plan,float fit,Vector3 center,float bottom,bool active,bool protect,
+        float attack=0f,float hit=0f)
     {
-        float cycle=active?.94f:0f;
+        float cycle=active?.94f:attack>0f?.21f:hit>0f?.65f:0f;
         float motion=active?1f:0f;
         var poses=Enumerable.Range(0,plan.Pivots.Length).Select(i=>
-            R.Pose(plan,i,cycle,motion,0,0,0,0)).ToArray();
+            R.Pose(plan,i,cycle,motion,attack,hit,0,0)).ToArray();
         var rot=poses.Select(p=>Rotation(p.Euler)).ToArray();
         using(var output=new StreamWriter(Path.Combine(dir,label+".obj"),false,new UTF8Encoding(false)))
         {
@@ -109,6 +110,13 @@ internal static class Program
             Write(dir,name+"-rest",kind,model,shelter,plan,fit,center,min.Y,false,false);
             Write(dir,name+"-motion",kind,model,shelter,plan,fit,center,min.Y,true,false);
             if(shelter!=null)Write(dir,name+"-protective",kind,model,shelter,plan,fit,center,min.Y,false,true);
+            if(kind==R.Bond.Riftwalker||kind==R.Bond.Burdenbeast)
+            {
+                // Real exported mesh snapshots using the same source rig and
+                // materials as combat. No approval/catalog promotion.
+                Write(dir,name+"-attack",kind,model,shelter,plan,fit,center,min.Y,false,false,attack:1f);
+                Write(dir,name+"-impact",kind,model,shelter,plan,fit,center,min.Y,false,false,hit:1f);
+            }
             reports.Add(new {name,model.SourceVertices,model.Triangles,model.Parts,
                 sections=model.Sections.Count,bones=R.BoneCount(kind),companionLimbs=R.Limbs(kind),
                 normalizedSize=Coordinates((max-min)*fit),fittingScale=fit});
