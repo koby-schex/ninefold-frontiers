@@ -1403,7 +1403,7 @@ namespace Ninefold.Presentation
         {
             isActionPlayback=false;
             foreach(var token in tokens.Values)
-            {token.ModelMotion?.EndMovement();token.BondVisual?.Reset();}
+            {token.ModelMotion?.ResetPresentation();token.BondVisual?.Reset();}
             foreach (var item in feedback) item.Label.RemoveFromHierarchy(); feedback.Clear();
             impactBurst.SetActive(false); impactLight.enabled=false; cameraImpulse=Vector2.zero;
             world.SetActive(false); camera.enabled = true; camera.rect = new Rect(0, 0, 1, 1);
