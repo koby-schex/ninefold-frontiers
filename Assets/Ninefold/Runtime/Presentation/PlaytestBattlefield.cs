@@ -67,6 +67,7 @@ namespace Ninefold.Presentation
         private readonly LineRenderer path, range;
         private GameObject terrain;
         private readonly BattlefieldScenery scenery;
+        private WorldFiveSceneryKit.AmbientField ambientField;
         private readonly FrontiersBattleVisualCatalog approvedModels;
         private readonly PlayableBondBattleArt playableBonds;
         private string drawnSceneStudy = "none";
@@ -495,6 +496,7 @@ namespace Ninefold.Presentation
                 scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?-26f:-43f,0f);
             foreach (var label in objectiveLabels.Values) label.RemoveFromHierarchy();
             objectiveLabels.Clear(); objectivePositions.Clear(); objectiveVisuals.Clear();
+            ambientField=null;
             if (terrain != null) { terrain.SetActive(false); Object.Destroy(terrain); }
             terrain = new GameObject("Authored arena"); terrain.transform.SetParent(world.transform,false);
             GameObject Shape(string name, Vector3 position, Vector3 scale, Material material)
@@ -506,6 +508,10 @@ namespace Ninefold.Presentation
             // difficult ground, exact rim and all noninteractive exterior relief.
             // No foundation cube, raised boundary walls or stripe GameObjects.
             scenery.Build(terrain.transform,scene);
+            if(BattlefieldArtPlan.IsWorldFive(missionId,environmentKey))
+                ambientField=WorldFiveSceneryKit.CreateAmbientField(
+                    terrain.transform,scene,Vector(map.Bounds.Min),
+                    Vector(map.Bounds.Max),trim);
             // Secure and extraction are AREAS, not point interactions.
             // Previously the renderer only emitted Interaction markers, leaving
             // Mission 004's real Secure zone entirely invisible.
@@ -1033,6 +1039,10 @@ namespace Ninefold.Presentation
                 float pulse=1f+Mathf.Sin(Time.unscaledTime*3.4f)*.045f;
                 destination.transform.localScale=new Vector3(.70f*pulse,1f,.70f*pulse);
             }
+            // Camera/arena bounds remain fixed. Ambient material studies are
+            // drawn beyond unit centers and never create gameplay geometry.
+            if(!isActionPlayback)
+                ambientField?.Update(Time.unscaledTime);
             // Small visible breath and living-mantle reaction exist even when
             // the player is thinking. Apply exclusively to cosmetic children,
             // never the authoritative root/collider/target position.
