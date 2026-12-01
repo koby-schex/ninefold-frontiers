@@ -79,6 +79,8 @@ namespace Ninefold.Presentation
         private readonly GameObject destination, selection, inspection, impact, statusPulse;
         private readonly GameObject impactBurst;
         private readonly Transform[] impactShards = new Transform[8];
+        private readonly Renderer[] impactShardRenderers = new Renderer[8];
+        private readonly Renderer impactRenderer;
         private readonly Mesh markerRingMesh;
         private readonly Texture2D contactShadowTexture;
         private readonly Material contactShadowMaterial;
@@ -203,7 +205,9 @@ namespace Ninefold.Presentation
             selection = MarkerRing("Active unit halo · open center",active,.95f);
             var white = Make(new Color(.9f,.96f,1f));
             inspection = MarkerRing("Inspected unit halo · open center",white,1.15f);
-            impact = Primitive("Action impact",PrimitiveType.Sphere,Vector3.zero,Vector3.one*.2f,gold); impact.SetActive(false);
+            impact = Primitive("Action impact",PrimitiveType.Sphere,Vector3.zero,Vector3.one*.2f,gold);
+            impactRenderer = impact.GetComponent<Renderer>();
+            impact.SetActive(false);
             // Pooled, reusable radial strike shards: zero per-frame allocations,
             // no colliders, no scene-object creation when an ability fires.
             impactBurst = new GameObject("Battle impact · eight radial mineral shards");
@@ -214,6 +218,7 @@ namespace Ninefold.Presentation
                     Vector3.zero,new Vector3(.06f,.06f,.22f),gold);
                 shard.transform.SetParent(impactBurst.transform,false);
                 impactShards[i]=shard.transform;
+                impactShardRenderers[i]=shard.GetComponent<Renderer>();
             }
             impactBurst.SetActive(false);
             statusPulse = Primitive("Status effect pulse", PrimitiveType.Cylinder, Vector3.zero,
@@ -1172,6 +1177,18 @@ namespace Ninefold.Presentation
             if(duration>0 && movement != null &&
                 tokens.TryGetValue(movement.UnitId,out var movingToken))
                 movingToken.ModelMotion?.BeginMovement();
+            // Cache Core snapshots and route geometry once per committed action.
+            // No per-frame LINQ roster lookup or route allocation.
+            var visibleBefore = update.Before.Units.Where(u => u.Position.HasValue).ToArray();
+            var afterById = update.After.Units.ToDictionary(u => u.Id);
+            FieldPoint[] movementRoute = null;
+            if (movement != null)
+            {
+                var start = visibleBefore.FirstOrDefault(u => u.Id == movement.UnitId);
+                if (start?.Position.HasValue == true)
+                    movementRoute = new[] { start.Position.Value }
+                        .Concat(movement.Movement.Path).ToArray();
+            }
             bool modelActionSignalled = false;
             bool shown = false;
             while (elapsed < duration)
@@ -1208,16 +1225,13 @@ namespace Ninefold.Presentation
                 // duration and skips the loop entirely.
                 cameraImpulse = pulse == null ? Vector2.zero :
                     new Vector2(Mathf.Sin(strike*31f),Mathf.Cos(strike*24f)) * (.035f*impactEnvelope);
-                foreach (var before in update.Before.Units.Where(u => u.Position.HasValue))
+                foreach (var before in visibleBefore)
                 {
                     if (!tokens.TryGetValue(before.Id, out var token)) continue;
-                    var after = update.After.Units.FirstOrDefault(u=>u.Id==before.Id);
+                    afterById.TryGetValue(before.Id,out var after);
                     Vector3 position = Vector3.Lerp(Vector(before.Position.Value),Vector(after?.Position ?? before.Position.Value),moveTime);
-                    if (movement?.UnitId == before.Id)
-                    {
-                        var route = new[] { before.Position.Value }.Concat(movement.Movement.Path).ToArray();
-                        position = AlongRoute(route,moveTime);
-                    }
+                    if (movementRoute != null && movement.UnitId == before.Id)
+                        position = AlongRoute(movementRoute,moveTime);
                     token.Body.transform.position = position + Vector3.up * token.Height / 2;
                     token.ContactShadow.transform.position = position + Vector3.up*.019f;
                     if (before.Id==update.Before.Activation?.UnitId) selection.transform.position=position+Vector3.up*.04f;
@@ -1251,8 +1265,7 @@ namespace Ninefold.Presentation
                         {
                             // Orient the visual animal along its actual traversed path.
                             // Never rotate the authoritative collision body in Core.
-                            var heading = AlongRoute(
-                                new[]{before.Position.Value}.Concat(movement.Movement.Path).ToArray(),
+                            var heading = AlongRoute(movementRoute,
                                 Mathf.Min(1f,moveTime+.025f)) - position;
                             heading.y = 0;
                             if (heading.sqrMagnitude > .0001f)
@@ -1298,7 +1311,7 @@ namespace Ninefold.Presentation
                             dead,0f,PlayableBondRig.Shelter(t,protect));
                         if(travelling&&!acting)
                         {
-                            var heading=AlongRoute(new[]{before.Position.Value}.Concat(movement.Movement.Path).ToArray(),
+                            var heading=AlongRoute(movementRoute,
                                 Mathf.Min(1f,moveTime+.025f))-position;
                             heading.y=0;
                             if(heading.sqrMagnitude>.0001f)token.Body.transform.localRotation=Quaternion.LookRotation(heading);
@@ -1313,7 +1326,9 @@ namespace Ninefold.Presentation
                 }
                 if (pulse != null && strike>0 && tokens.TryGetValue(pulse.UnitId,out var source) && tokens.TryGetValue(pulse.TargetId,out var target))
                 {
-                    path.positionCount=2; path.SetPositions(new[] { source.Body.transform.position,target.Body.transform.position });
+                    path.positionCount=2;
+                    path.SetPosition(0,source.Body.transform.position);
+                    path.SetPosition(1,target.Body.transform.position);
                     impact.SetActive(true); impact.transform.position=target.Body.transform.position;
                     impact.transform.localScale=Vector3.one*(.15f+Mathf.Sin(strike*Mathf.PI)*.6f);
                     bool healing = pulse.AbilityEffect?.Health != null &&
@@ -1321,7 +1336,7 @@ namespace Ninefold.Presentation
                     bool hasStatus = pulse.AbilityEffect?.Status?.Applies == true;
                     // Read the authoritative effect, never guess based on a unit name
                     // or author new damage/status outcomes in the renderer.
-                    impact.GetComponent<Renderer>().sharedMaterial = healing ? friendly :
+                    impactRenderer.sharedMaterial = healing ? friendly :
                         hasStatus && pulse.AbilityEffect.Health == null ? markings : gold;
                     // The shock burst reads the same authoritative hit/heal/status
                     // event as floating damage feedback, without affecting rules.
@@ -1345,7 +1360,7 @@ namespace Ninefold.Presentation
                         shard.localPosition = direction*(.18f+.6f*strike);
                         shard.localRotation = Quaternion.LookRotation(direction);
                         shard.localScale = new Vector3(.045f,.05f,.14f+.38f*bloom);
-                        shard.GetComponent<Renderer>().sharedMaterial = burstMaterial;
+                        impactShardRenderers[i].sharedMaterial = burstMaterial;
                     }
                     if (hasStatus)
                     {
