@@ -48,11 +48,11 @@ def validate(name):
         write(name,Path(d))
         for f in Path(d).rglob('*'):
             if f.is_file():
-                expected=(ROOT/'SourceArt'/name/f.relative_to(d))
-                if f.read_bytes()!=expected.read_bytes():
+                source_file=(ROOT/'SourceArt'/name/f.relative_to(d))
+                if f.read_bytes()!=source_file.read_bytes():
                     if f.suffix==".obj":
                         left=f.read_text().splitlines()
-                        right=expected.read_text().splitlines()
+                        right=source_file.read_text().splitlines()
                         first=next(((i,a,b) for i,(a,b) in enumerate(zip(left,right),1)
                             if a!=b),None)
                         raise AssertionError(("stale",f.name,"first mismatch",first,
