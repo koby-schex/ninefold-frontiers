@@ -154,6 +154,22 @@ internal static class Program
                     min=Vector3.Min(min,p);max=Vector3.Max(max,p);
                 }
             }
+            // Same refined source extent as Unity PlayableBondBattleArt:
+            // portrait-scale normalization must not crop newly surfaced
+            // anatomy, and the offline art comparison must reflect live fit.
+            if(kind==R.Bond.Riftwalker||kind==R.Bond.Burdenbeast)
+            {
+                foreach(var section in model.Sections)
+                for(int i=0;i<section.Vertices.Count;i++)
+                {
+                    var p=R.V(section.Vertices[i]);
+                    var n=R.V(section.Normals[i]);
+                    var finished=SculptFinish.RefinePosition(kind,
+                        section.SourceParts[i],p,n);
+                    min=Vector3.Min(min,finished);
+                    max=Vector3.Max(max,finished);
+                }
+            }
             float fit=R.Fit(min,max,1.45f,1.42f);
             Vector3 center=(min+max)*.5f;
             Write(dir,name+"-rest",kind,model,shelter,plan,fit,center,min.Y,false,false);
