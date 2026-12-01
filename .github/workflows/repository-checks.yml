@@ -16,6 +16,7 @@ jobs:
       - run: python -m pip install -r BuildTools/Art/requirements-review.txt
       - run: python BuildTools/validate_repository.py
       - run: python BuildTools/validate_battle_wayfinding.py
+      - run: python BuildTools/validate_combat_presentation.py
       - run: python BuildTools/Art/validate_great_strider.py
       - run: python BuildTools/Art/validate_worldfive_battle_organics.py
       - run: python BuildTools/Art/validate_battlefield_terrain_art.py
