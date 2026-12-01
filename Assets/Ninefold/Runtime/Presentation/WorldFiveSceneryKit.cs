@@ -85,6 +85,89 @@ namespace Ninefold.Presentation
             return texture;
         }
 
+        /// <summary>
+        /// A bounded, strictly cosmetic dust/mineral refraction study. The
+        /// existing battlefield art plan determines the environment; no new
+        /// structures, units, traversable areas or cosmology are introduced.
+        /// Children are destroyed with their parent terrain on map changes.
+        /// </summary>
+        internal sealed class AmbientField
+        {
+            private readonly Transform[] motes;
+            private readonly Vector3[] origins;
+            private readonly float[] phases;
+            internal int Count => motes.Length;
+
+            internal AmbientField(Transform[] motes,Vector3[] origins,float[] phases)
+            {
+                this.motes=motes;this.origins=origins;this.phases=phases;
+            }
+
+            internal void Update(float time)
+            {
+                for(int i=0;i<motes.Length;i++)
+                {
+                    var mote=motes[i];
+                    if(mote==null)continue;
+                    // Very slow, independent refraction: no player camera shake
+                    // and no motion large enough to mimic a selectable actor.
+                    float phase=time*(.42f+.035f*(i%4))+phases[i];
+                    mote.localPosition=origins[i]+new Vector3(
+                        .035f*Mathf.Sin(phase*.47f),
+                        .10f*Mathf.Sin(phase),
+                        .035f*Mathf.Cos(phase*.39f));
+                    mote.localRotation=Quaternion.Euler(
+                        0f,phase*11f,14f*Mathf.Sin(phase*.53f));
+                }
+            }
+        }
+
+        internal static AmbientField CreateAmbientField(Transform parent,
+            BattlefieldArtPlan.Scene scene,Vector3 arenaMin,Vector3 arenaMax,
+            Material motesMaterial)
+        {
+            // Neutral exercises cannot inherit unapproved World Five detail.
+            if(scene.Mood==BattlefieldArtPlan.Mood.Neutral)
+                return null;
+            const int count=12;
+            var motes=new Transform[count];
+            var origins=new Vector3[count];
+            var phases=new float[count];
+            // Deterministic on replay. Decorative motes are beyond the main
+            // tactical center and cannot obstruct a unit's hit-test or cover.
+            for(int i=0;i<count;i++)
+            {
+                float f=(i+.5f)/count;
+                float angle=2f*Mathf.PI*f;
+                float radius=.40f+.11f*(i%3);
+                float x=Mathf.Lerp(arenaMin.x,arenaMax.x,.5f+radius*Mathf.Cos(angle));
+                float z=Mathf.Lerp(arenaMin.z,arenaMax.z,.5f+radius*Mathf.Sin(angle));
+                var objectName="World Five mineral refraction / noninteractive "+i;
+                var mote=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                mote.name=objectName;
+                mote.transform.SetParent(parent,false);
+                mote.transform.localScale=new Vector3(.035f,.11f,.045f);
+                var collider=mote.GetComponent<Collider>();
+                if(collider!=null)
+                {
+                    if(Application.isPlaying)UnityEngine.Object.Destroy(collider);
+                    else UnityEngine.Object.DestroyImmediate(collider);
+                }
+                var renderer=mote.GetComponent<Renderer>();
+                renderer.sharedMaterial=motesMaterial;
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows=false;
+                motes[i]=mote.transform;
+                // Height offsets are purely scenic; exact gameplay terrain
+                // and all physical objectives remain unmodified.
+                origins[i]=new Vector3(x,.32f+.11f*(i%4),z);
+                phases[i]=(i*2.399963f)+((scene.Seed&7u)*.11f);
+            }
+            var field=new AmbientField(motes,origins,phases);
+            field.Update(0f);
+            return field;
+        }
+
         private static float Noise(int x,int y)
         {
             unchecked

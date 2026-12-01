@@ -67,6 +67,7 @@ namespace Ninefold.Presentation
         private readonly LineRenderer path, range;
         private GameObject terrain;
         private readonly BattlefieldScenery scenery;
+        private WorldFiveSceneryKit.AmbientField ambientField;
         private readonly FrontiersBattleVisualCatalog approvedModels;
         private readonly PlayableBondBattleArt playableBonds;
         private string drawnSceneStudy = "none";
@@ -495,6 +496,7 @@ namespace Ninefold.Presentation
                 scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?-26f:-43f,0f);
             foreach (var label in objectiveLabels.Values) label.RemoveFromHierarchy();
             objectiveLabels.Clear(); objectivePositions.Clear(); objectiveVisuals.Clear();
+            ambientField=null;
             if (terrain != null) { terrain.SetActive(false); Object.Destroy(terrain); }
             terrain = new GameObject("Authored arena"); terrain.transform.SetParent(world.transform,false);
             GameObject Shape(string name, Vector3 position, Vector3 scale, Material material)
@@ -506,6 +508,10 @@ namespace Ninefold.Presentation
             // difficult ground, exact rim and all noninteractive exterior relief.
             // No foundation cube, raised boundary walls or stripe GameObjects.
             scenery.Build(terrain.transform,scene);
+            if(BattlefieldArtPlan.IsWorldFive(missionId,environmentKey))
+                ambientField=WorldFiveSceneryKit.CreateAmbientField(
+                    terrain.transform,scene,Vector(map.Bounds.Min),
+                    Vector(map.Bounds.Max),trim);
             // Secure and extraction are AREAS, not point interactions.
             // Previously the renderer only emitted Interaction markers, leaving
             // Mission 004's real Secure zone entirely invisible.
@@ -671,6 +677,11 @@ namespace Ninefold.Presentation
             float weight=wrecker ? .69f : castigator ? .87f :
                 seer ? .79f : witness ? .62f : 1f;
             float gait=moving?Mathf.Sin(phase*cadence)*weight:0f;
+            // Anticipation is visible on the real connected Ashbound meshes
+            // before the committed impact frame; recoil resolves to rest.
+            // All unit roots/field positions remain Core-owned.
+            float brace=attacking?
+                Mathf.Sin(Mathf.Clamp01(phase/.55f)*Mathf.PI)*.65f:0f;
             float lunge=attacking?Mathf.Sin(strike*Mathf.PI):0f;
             if(token.OrganicCore!=null)
             {
@@ -678,21 +689,25 @@ namespace Ninefold.Presentation
                 float idle=moving||attacking?0f:Mathf.Sin(Time.unscaledTime*1.65f);
                 core.localRotation=Quaternion.Euler(
                     (wrecker?-4.4f:castigator?-6.3f:
-                        seer?-5.0f:witness?-3.7f:-8f)*lunge+1.7f*gait,
+                        seer?-5.0f:witness?-3.7f:-8f)*lunge+
+                        2.8f*brace+1.7f*gait,
                     (moving?3.0f*gait:idle*.8f),1.5f*gait);
                 if(token.OrganicHead!=null)
                     token.OrganicHead.localRotation=Quaternion.Euler(
-                        (seer?11f:witness?4f:castigator?8f:5f)*lunge-2.4f*gait,
+                        (seer?11f:witness?4f:castigator?8f:5f)*lunge+
+                        (seer?-4f:witness?2f:-3f)*brace-2.4f*gait,
                         (seer?-6f:witness?3f:castigator?-4f:-2f)*gait,
                         idle*(seer?2.4f:witness?1.2f:1.7f)+1.7f*lunge);
                 if(token.OrganicArmLeft!=null)
                     token.OrganicArmLeft.localRotation=Quaternion.Euler(
-                        -gait*14f+lunge*(wrecker?6f:seer?17f:witness?20f:11f),
+                        -gait*14f+lunge*(wrecker?6f:seer?17f:witness?20f:11f)+
+                        brace*(witness?9f:seer?7f:5f),
                         witness ? -5f*lunge : 0f,2.4f*gait);
                 if(token.OrganicArmRight!=null)
                     token.OrganicArmRight.localRotation=Quaternion.Euler(
                         gait*14f-lunge*(wrecker?20f:castigator?29f:
-                            seer?24f:witness?11f:37f),
+                            seer?24f:witness?11f:37f)-
+                        brace*(wrecker?10f:castigator?17f:seer?11f:8f),
                         (castigator?-9f:seer?-7f:-3.5f)*lunge,-2.5f*gait);
                 if(token.OrganicLegLeft!=null)
                     token.OrganicLegLeft.localRotation=Quaternion.Euler(gait*21f,0,0);
@@ -706,6 +721,7 @@ namespace Ninefold.Presentation
                 if(token.OrganicLegRight!=null)
                     token.OrganicLegRight.localPosition=new Vector3(.15f,
                         -.32f+(moving?Mathf.Max(0,-gait)*.038f:0),-.02f);
+                lunge+=brace*.45f;
                 PoseAshboundDistal(token,gait,lunge,0f,0f);
                 return;
             }
@@ -1033,6 +1049,10 @@ namespace Ninefold.Presentation
                 float pulse=1f+Mathf.Sin(Time.unscaledTime*3.4f)*.045f;
                 destination.transform.localScale=new Vector3(.70f*pulse,1f,.70f*pulse);
             }
+            // Camera/arena bounds remain fixed. Ambient material studies are
+            // drawn beyond unit centers and never create gameplay geometry.
+            if(!isActionPlayback)
+                ambientField?.Update(Time.unscaledTime);
             // Small visible breath and living-mantle reaction exist even when
             // the player is thinking. Apply exclusively to cosmetic children,
             // never the authoritative root/collider/target position.
