@@ -104,6 +104,29 @@ namespace Ninefold.Presentation
         }
         private static void Float(Material m,string name,float value)
         {if(m.HasProperty(name))m.SetFloat(name,value);}
+        // Explicit existing source-material classifications; these do not
+        // create new markings, alter the OBJ or imply canon art approval.
+        // Mildly reduced normal/gloss response keeps the compact portrait
+        // meshes readable without making living tissue look like polished
+        // metal. The authored packed textures remain the source of detail.
+        private static float NormalResponse(string name)
+        {
+            if(name=="vaskel_tissue")return .62f;
+            if(name=="vaskel_flexure")return .74f;
+            if(name=="tervan_hide")return .63f;
+            if(name=="tervan_joint")return .70f;
+            if(name=="cloth")return .46f;
+            if(name=="sail_membrane"||name=="olyra_membrane")return .32f;
+            return .78f;
+        }
+        private static float FinishResponse(string name)
+        {
+            if(name=="vaskel_tissue"||name=="tervan_hide")return .43f;
+            if(name=="vaskel_flexure"||name=="tervan_joint")return .52f;
+            if(name=="cloth")return .27f;
+            if(name=="sail_membrane"||name=="olyra_membrane")return .36f;
+            return .88f;
+        }
         private Material CreateMaterial(string folder,S.Surface surface)
         {
             var shader=Shader.Find("Universal Render Pipeline/Lit");
@@ -126,13 +149,15 @@ namespace Ninefold.Presentation
             if(bump!=null&&material.HasProperty("_BumpMap"))
             {
                 material.SetTexture("_BumpMap",bump);
-                Float(material,"_BumpScale",.82f);material.EnableKeyword("_NORMALMAP");
+                Float(material,"_BumpScale",NormalResponse(surface.Name));
+                material.EnableKeyword("_NORMALMAP");
             }
             var finish=Texture(folder+"Textures/"+surface.Name+"_Finish.png",true);
             if(finish!=null&&material.HasProperty("_MetallicGlossMap"))
             {
                 material.SetTexture("_MetallicGlossMap",finish);
-                Float(material,"_Smoothness",1);Float(material,"_Metallic",1);
+                Float(material,"_Smoothness",FinishResponse(surface.Name));
+                Float(material,"_Metallic",FinishResponse(surface.Name));
                 Float(material,"_SmoothnessTextureChannel",0);
                 material.EnableKeyword("_METALLICSPECGLOSSMAP");
             }

@@ -22,6 +22,8 @@ internal static partial class Program
             PlayableShelterMorph);
         yield return ("All four source-weighted rigs have bounded rest, movement, impact and defeat poses and tactical bounds",
             PlayableRigPoses);
+        yield return ("Legless Riftwalker glide and Burdenbeast's independent eight-foot support are source-weighted",
+            PlayableCreatureMotionProfiles);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -157,6 +159,39 @@ internal static partial class Program
         try{S.ValidateCorrespondence(rest,BondModels[0].Value);}
         catch(InvalidDataException){failed=true;}
         Equal(true,failed);
+    }
+
+    private static void PlayableCreatureMotionProfiles()
+    {
+        var rift=R.Build(R.Bond.Riftwalker,BondModels[(int)R.Bond.Riftwalker].Value);
+        var burden=R.Build(R.Bond.Burdenbeast,BondModels[(int)R.Bond.Burdenbeast].Value);
+        Equal(0,R.Limbs(R.Bond.Riftwalker));
+        Equal(R.FirstLimb,rift.Pivots.Length);
+        Equal(8,R.Limbs(R.Bond.Burdenbeast));
+        Equal(R.FirstLimb+24,burden.Pivots.Length);
+
+        // The creature's body actually moves in flight; no ground-contact
+        // joint is manufactured by procedural animation.
+        var hovering=R.Pose(rift,R.Body,.21f,1f,.4f,.1f,0f,.3f);
+        var counterweight=R.Pose(rift,R.Tail,.21f,1f,.4f,.1f,0f,.3f);
+        if(hovering.Translation.Y==0 || counterweight.Euler.Y==0)
+            throw new Exception("Legless Vaskel must have independent hover/counterweight motion.");
+        Equal(Vector3.Zero,R.Pose(rift,R.Body,0f,0,0,0,0,0).Translation);
+
+        // Eight contacts cannot lift in unison; at least one must be planted
+        // during gait, and all pad offsets vanish at rest.
+        float[] elevations=new float[8];
+        for(int leg=0;leg<8;leg++)
+        {
+            int pad=R.FirstLimb+leg*3+2;
+            elevations[leg]=R.Pose(burden,pad,.72f,1f,0f,0f,0f,0f).Translation.Y;
+            Equal(Vector3.Zero,R.Pose(burden,pad,0f,0f,0f,0f,0f,1f).Translation);
+        }
+        if(!elevations.Any(h=>h>.001f)||!elevations.Any(h=>h==0))
+            throw new Exception("Tervan must have staggered swing and planted support contacts.");
+        var torso=R.Pose(burden,R.Body,.21f,1f,.5f,.2f,0f,.2f);
+        if(torso.Translation.Y==0||torso.Euler.Z==0)
+            throw new Exception("Burdenbeast heavy torso must respond without moving Core.");
     }
 
     private static void PlayableRigPoses()
