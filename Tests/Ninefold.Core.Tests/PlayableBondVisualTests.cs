@@ -24,6 +24,8 @@ internal static partial class Program
             PlayableRigPoses);
         yield return ("Legless Riftwalker glide and Burdenbeast's independent eight-foot support are source-weighted",
             PlayableCreatureMotionProfiles);
+        yield return ("Live Vaskel and Tervan sculpt finishing adds bounded real vertex relief without changing canon parts",
+            PlayableSculptedGeometry);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -192,6 +194,51 @@ internal static partial class Program
         var torso=R.Pose(burden,R.Body,.21f,1f,.5f,.2f,0f,.2f);
         if(torso.Translation.Y==0||torso.Euler.Z==0)
             throw new Exception("Burdenbeast heavy torso must respond without moving Core.");
+    }
+
+    private static void PlayableSculptedGeometry()
+    {
+        foreach(R.Bond kind in Enum.GetValues(typeof(R.Bond)))
+        {
+            var model=BondModels[(int)kind].Value;
+            int changed=0, normalChanged=0;
+            foreach(var section in model.Sections)
+            for(int i=0;i<section.Vertices.Count;i++)
+            {
+                var part=section.SourceParts[i];
+                var original=R.V(section.Vertices[i]);
+                var normal=R.V(section.Normals[i]);
+                var vertex=PlayableBondSculptFinish.RefinePosition(kind,part,original,normal);
+                var finishNormal=PlayableBondSculptFinish.RefineNormal(kind,part,original,normal);
+                float distance=Vector3.Distance(original,vertex);
+                if(!float.IsFinite(vertex.LengthSquared()) ||
+                   !float.IsFinite(finishNormal.LengthSquared()) ||
+                   distance>.018f || finishNormal.LengthSquared()<.8f ||
+                   finishNormal.LengthSquared()>1.21f)
+                    throw new Exception(kind+" invalid sculpt displacement or normal");
+                bool creature=kind==R.Bond.Riftwalker &&
+                    (part.StartsWith("Vaskel_CrescentTorso",StringComparison.Ordinal) ||
+                     part.StartsWith("Vaskel_Counterweight",StringComparison.Ordinal)) ||
+                    kind==R.Bond.Burdenbeast &&
+                    (part.StartsWith("Tervan_Torso",StringComparison.Ordinal) ||
+                     part.StartsWith("Tervan_Limb_",StringComparison.Ordinal) ||
+                     part.StartsWith("Tervan_SupportRidge_",StringComparison.Ordinal));
+                if(!creature && distance!=0)
+                    throw new Exception("Sculpt spilled into independent partner/gear: "+part);
+                if(distance>.00025f)changed++;
+                if(Vector3.Distance(normal,finishNormal)>.005f)normalChanged++;
+            }
+            if(kind==R.Bond.Riftwalker || kind==R.Bond.Burdenbeast)
+            {
+                if(changed<200 || normalChanged<200)
+                    throw new Exception(kind+" no real source mesh sculpt work applied");
+            }
+            else
+            {
+                Equal(0,changed);
+                Equal(0,normalChanged);
+            }
+        }
     }
 
     private static void PlayableRigPoses()
