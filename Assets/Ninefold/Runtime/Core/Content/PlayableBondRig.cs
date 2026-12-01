@@ -214,57 +214,108 @@ namespace Ninefold.Core.Content
         }
         // Pure bounded visual pose; no per-frame vertex generation or combat
         // movement/hit logic. Stance contact height remains at the rest plane.
+        /// <summary>
+        /// Source-matched joint timing, not procedural character geometry.
+        /// Great Strider retains four planted contacts; Burdenbeast distributes
+        /// load over eight independently phased contacts; Riftwalker's Vaskel
+        /// never acquires any limb joint and glides on its original body/tail.
+        /// Returned pose is always relative to the source rest pivots.
+        /// </summary>
         public static BonePose Pose(Plan plan,int b,float cycle,float motion,float attack,float hit,
             float defeat,float idle)
         {
-            motion=Math.Max(0,Math.Min(1,motion));
-            float phase=cycle*2f*MathF.PI;
-            float wave=MathF.Sin(phase),height=plan.Max.Y-plan.Min.Y;
-            float bob=(.005f*idle+.009f*motion*MathF.Sin(phase*2))*height;
+            motion=Unit(motion);attack=Unit(attack);hit=Unit(hit);
+            defeat=Unit(defeat);idle=Math.Max(-1f,Math.Min(1f,idle));
+            float phase=cycle*2f*MathF.PI, wave=MathF.Sin(phase);
+            float height=plan.Max.Y-plan.Min.Y;
+            bool strider=plan.Kind==Bond.GreatStrider;
+            bool burden=plan.Kind==Bond.Burdenbeast;
+            bool rift=plan.Kind==Bond.Riftwalker;
+            float bob=(.004f*idle+.007f*motion*MathF.Sin(phase*2))*height;
             float effort=attack-hit*.6f;
+
             if(b>=FirstLimb)
             {
                 int leg=(b-FirstLimb)/3,section=(b-FirstLimb)%3;
-                float fraction=cycle+(float)leg/Limbs(plan.Kind);
+                int count=Limbs(plan.Kind);
+                // Cross-body phasing avoids all contacts lifting together.
+                // The Burdenbeast's eight contacts use four staggered paired
+                // supports, rather than copying the four-limbed Strider gait.
+                float offset=burden?
+                    ((leg/2)*.25f+(leg%2)*.5f):
+                    ((leg==0||leg==1)?0f:.5f);
+                float fraction=cycle+offset;
                 fraction-=MathF.Floor(fraction);
-                float stance=plan.Kind==Bond.GreatStrider?.8f:.62f;
-                float swing=fraction>stance?(fraction-stance)/(1-stance):0;
-                float lift=motion*MathF.Pow(MathF.Sin(swing*MathF.PI),2);
-                float stride=motion*MathF.Sin(fraction*2f*MathF.PI)*height*.022f;
-                if(section==2)return new BonePose(new Vector3(0,lift*height*.04f,stride),Vector3.Zero);
-                if(section==1)return new BonePose(new Vector3(0,lift*height*.018f,stride*.5f),
-                    new Vector3(lift*8f+effort*3f,0,0));
-                return new BonePose(new Vector3(0,bob,0),new Vector3(motion*wave*2f,0,0));
+                float stance=strider?.78f:.83f;
+                float swing=fraction>stance?(fraction-stance)/(1f-stance):0f;
+                float lift=motion*MathF.Pow(MathF.Sin(swing*MathF.PI),2f);
+                float stride=motion*MathF.Sin(fraction*2f*MathF.PI)*
+                    height*(strider?.019f:.011f);
+                // Existing source contact pads remain planted for most of the
+                // cycle. At rest there is no artificial floor penetration.
+                if(section==2)
+                    return new BonePose(new Vector3(0,lift*height*(strider?.032f:.022f),stride),Vector3.Zero);
+                if(section==1)
+                    return new BonePose(new Vector3(0,lift*height*.012f,stride*.5f),
+                        new Vector3(lift*(strider?7f:5f)+effort*2f,0,0));
+                return new BonePose(new Vector3(0,bob*.65f,0),
+                    new Vector3(motion*wave*(strider?2f:1.2f),0,0));
             }
             if(b==Partner||b==PartnerHead)
             {
-                float rider=plan.Kind==Bond.GreatStrider?bob:0;
-                // Keep the mounted operator/cradle rigid together. The
-                // standing partners use their own anatomy without moving the
-                // companion's position or changing the battlefield token.
-                float pitch=plan.Kind==Bond.GreatStrider?0:
-                    (b==PartnerHead?effort*6f+idle*1.5f:0);
-                return new BonePose(new Vector3(0,rider,0),new Vector3(pitch,0,0));
+                float rider=strider?bob:0;
+                // Partner stays independent for Burdenbeast and Riftwalker.
+                // Do not move the operator's combat token or invent a mount.
+                float pitch=strider?0f:
+                    b==PartnerHead?effort*5.5f+idle*1.3f:effort*1.1f;
+                return new BonePose(new Vector3(0,rider,0),
+                    new Vector3(pitch,0,b==PartnerHead?hit*2f:0f));
             }
             if(b==LeftArm||b==RightArm)
             {
-                float side=b==LeftArm?-1:1;
-                return new BonePose(Vector3.Zero,new Vector3(side*wave*motion*14f-effort*16f,0,side*attack*4));
+                float side=b==LeftArm?-1f:1f;
+                float brace=burden?attack*6f:attack*3f;
+                return new BonePose(Vector3.Zero,new Vector3(
+                    side*wave*motion*12f-effort*(rift?12f:16f)-brace,
+                    0,side*attack*3f));
             }
             if(b==LeftLeg||b==RightLeg)
             {
-                float side=b==LeftLeg?-1:1;
-                return new BonePose(Vector3.Zero,new Vector3(side*wave*motion*16f,0,0));
+                float side=b==LeftLeg?-1f:1f;
+                return new BonePose(Vector3.Zero,new Vector3(
+                    side*wave*motion*14f,0,0));
             }
             if(b==Tail)
             {
-                // Vaskel remains suspended/legless; no foot or locomotor
-                // appendage can ever be added by this rig.
-                return new BonePose(new Vector3(0,bob,0),new Vector3(0,4f*wave*motion+idle*1.6f,effort*3f));
+                // Only Vaskel has this joint. The counterweight follows a
+                // slow gliding yaw, with stronger opposing attack recovery;
+                // it is not a third leg or grounding appendage.
+                return new BonePose(new Vector3(0,bob*.55f,0),
+                    new Vector3(hit*2f,3.7f*wave*motion+idle*2.5f,
+                        -effort*6.5f));
+            }
+            if(rift&&b==Body)
+            {
+                // Actual legless source body: bounded levitation and tilt.
+                // No contact point, creature locomotor limb, or floor IK.
+                float hover=(.009f*idle+.011f*motion*MathF.Sin(phase))*height;
+                return new BonePose(new Vector3(0,hover,0),
+                    new Vector3(-effort*3.5f,2f*wave*motion,
+                        hit*3.5f+idle*.7f));
+            }
+            if(burden&&b==Body)
+            {
+                // Heavy source-body sway falls behind the staggered eight
+                // support contacts, keeping the platform visually grounded.
+                return new BonePose(new Vector3(0,bob*.55f,0),
+                    new Vector3(-effort*1.6f,0,1.1f*wave*motion+hit*2f));
             }
             if(b==Mantle||b==Head)
-                return new BonePose(new Vector3(0,bob,0),new Vector3(idle*.9f-effort*(b==Head?6f:3f),0,0));
-            return new BonePose(new Vector3(0,bob,0),new Vector3(-effort*2f,0,defeat*8f));
+                return new BonePose(new Vector3(0,bob,0),
+                    new Vector3(idle*.9f-effort*(b==Head?6f:3f),0,
+                        b==Head?hit*1.5f:0f));
+            return new BonePose(new Vector3(0,bob,0),
+                new Vector3(-effort*2f,0,defeat*8f));
         }
     }
 }
