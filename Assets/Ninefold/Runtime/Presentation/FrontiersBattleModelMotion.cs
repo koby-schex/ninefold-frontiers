@@ -17,7 +17,7 @@ namespace Ninefold.Presentation
     internal sealed class FrontiersBattleModelMotion
     {
         private readonly Driver[] drivers;
-        private static readonly int Moving = Animator.StringToHash("Moving");
+        private static readonly int Moving=Animator.StringToHash("Moving");
         private static readonly int Attack = Animator.StringToHash("Attack");
         private static readonly int Hit = Animator.StringToHash("Hit");
         private static readonly int Heal = Animator.StringToHash("Heal");
