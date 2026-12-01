@@ -108,6 +108,7 @@ namespace Ninefold.Core.Content
             return Body;
         }
         private static Vector3 Inf(float sign)=>new Vector3(sign*float.PositiveInfinity);
+        private static float Unit(float x)=>Math.Max(0f,Math.Min(1f,x));
         private static float Smooth(float a)
         {a=Math.Max(0,Math.Min(1,a));return a*a*(3-2*a);}
         public static Plan Build(Bond kind,PlayableBondSource.Model model)
