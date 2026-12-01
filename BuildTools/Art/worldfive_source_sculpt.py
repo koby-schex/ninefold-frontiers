@@ -26,7 +26,7 @@ def sculpt(part,point):
     if part=="Tervan_Torso":
         t=taper(z,-2.65,2.32,.72)
         return (x*(1.+.075*t),y+.026*t*max(0.,1.-abs(x)/1.5),z)
-    if part.startswith("Tervan_Limb_") and len(part)==15 and part[-2] in "LR" and part[-1] in "0123":
+    if part.startswith("Tervan_Limb_") and len(part)==14 and part[-2] in "LR" and part[-1] in "0123":
         t=taper(y,.20,1.42,.24)
         side=-1 if part[-2]=="L" else 1
         zcenter=(-1.92,-.67,.58,1.65)[int(part[-1])]
