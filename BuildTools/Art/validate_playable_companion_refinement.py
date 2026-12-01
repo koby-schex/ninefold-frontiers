@@ -5,7 +5,7 @@ The native Unity renderer, final sculpt acceptance and mobile performance
 require separate checks; this is intentionally not a canon certification.
 """
 from pathlib import Path
-root=Path(__file__).resolve().parents[1]
+root=Path(__file__).resolve().parents[2]
 read=lambda p:(root/p).read_text(encoding="utf-8")
 rig=read("Assets/Ninefold/Runtime/Core/Content/PlayableBondRig.cs")
 render=read("Assets/Ninefold/Runtime/Presentation/PlayableBondBattleArt.cs")
