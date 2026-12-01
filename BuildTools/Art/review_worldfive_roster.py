@@ -47,7 +47,17 @@ def validate(name):
     with tempfile.TemporaryDirectory() as d:
         write(name,Path(d))
         for f in Path(d).rglob('*'):
-            if f.is_file():assert f.read_bytes()==(ROOT/'SourceArt'/name/f.relative_to(d)).read_bytes(),('stale',f.name)
+            if f.is_file():
+                expected=(ROOT/'SourceArt'/name/f.relative_to(d))
+                if f.read_bytes()!=expected.read_bytes():
+                    if f.suffix==".obj":
+                        left=f.read_text().splitlines()
+                        right=expected.read_text().splitlines()
+                        first=next(((i,a,b) for i,(a,b) in enumerate(zip(left,right),1)
+                            if a!=b),None)
+                        raise AssertionError(("stale",f.name,"first mismatch",first,
+                            "rebuilt lines",len(left),"committed lines",len(right)))
+                    raise AssertionError(("stale",f.name))
     return dict(unit=name,limbs=expected,closed_parts=len(m.parts),grounded_contacts=expected,partner_clearance=True,
         bounds=[animal.min(0).tolist(),animal.max(0).tolist()],limitations='Initial proposed contours, not final art, rig or collision certification')
 
