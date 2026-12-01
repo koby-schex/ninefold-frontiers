@@ -124,6 +124,18 @@ def main():
             focus.paste(frame(mesh,35,58,390,600,4.7,
                 kind+" / "+state.upper()),(col*390,row*600))
     focus.save(args.output/"Riftwalker-Burdenbeast-Tactical-Poses.png")
+    # Actual source geometry vs non-destructive sculpt at the game's 58-degree
+    # camera angle. Not a fabricated art render or approved canon master.
+    sculpt_comparison=Image.new("RGB",(2*390,2*600),(25,30,39))
+    for row,kind in enumerate(("Riftwalker","Burdenbeast")):
+        pal=palette(args.source,kind)
+        original=load(args.output/(kind+"-original.obj"),pal)
+        finished=load(args.output/(kind+"-rest.obj"),pal)
+        sculpt_comparison.paste(frame(original,35,58,390,600,4.7,
+            kind+" / ORIGINAL SOURCE"),(0,row*600))
+        sculpt_comparison.paste(frame(finished,35,58,390,600,4.7,
+            kind+" / SCULPT FINISH"),(390,row*600))
+    sculpt_comparison.save(args.output/"Vaskel-Tervan-Source-Sculpt-Comparison.png")
     sheet.save(args.output/"Playable-Bond-Roster-Detail.png")
     tactical.save(args.output/"Playable-Bond-Roster-Tactical.png")
     print((args.output/"playable-bond-metrics.json").read_text())
