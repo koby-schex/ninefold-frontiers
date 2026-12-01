@@ -20,6 +20,9 @@ This is an implementation tranche for the requested major World Five 3D characte
 - Refined URP normal strength and packed finish response for the existing named Vaskel tissue/flexure, Tervan hide/joint, cloth and membrane sources. Original author-created color, normal and finish maps remain in use.
 - No arbitrary emissive effects, new limbs, invented traits or source texture replacement.
 
+### Tactical-angle source comparison
+The existing model-review exporter now writes additional **actual source mesh** states for Riftwalker and Burdenbeast: rest, movement, attack and impact. The software review produces `Riftwalker-Burdenbeast-Tactical-Poses.png` at the 58-degree battlefield tilt. This is an inspectable review artifact, not a Unity screenshot, art approval or replacement for iPhone testing.
+
 ### Regression/CI
 - Added Core unit test covering Vaskel's zero limbs, visible hover/counterweight articulation, Tervan's eight pads and staggered planted gait at rest/movement.
 - Existing exact-asset SHA256 checks remain authoritative; source and Resources bytes are not changed.
