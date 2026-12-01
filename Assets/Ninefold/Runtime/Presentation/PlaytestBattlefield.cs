@@ -1195,18 +1195,34 @@ namespace Ninefold.Presentation
                     movementRoute = new[] { start.Position.Value }
                         .Concat(movement.Movement.Path).ToArray();
             }
-            bool modelActionSignalled = false;
+            // Keep anticipation separate from the authoritative impact cue.
+            // Only units that actually became defeated this action animate a
+            // defeat; previously every already-defeated actor re-fell.
+            bool modelAttackSignalled = false;
+            bool modelImpactSignalled = false;
+            var impactBefore = !string.IsNullOrEmpty(pulse?.TargetId)
+                ? visibleBefore.FirstOrDefault(u => u.Id == pulse.TargetId) : null;
+            BattleUnitView impactAfter = null;
+            if (!string.IsNullOrEmpty(pulse?.TargetId))
+                afterById.TryGetValue(pulse.TargetId,out impactAfter);
+            bool newlyDefeated = impactAfter?.Health?.IsDefeated == true &&
+                impactBefore?.Health?.IsDefeated != true;
             bool shown = false;
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime; float t = Mathf.Clamp01(elapsed / duration);
                 if (!shown && t>=.55f) { AddFeedback(update,true); shown=true; }
-                if(!modelActionSignalled && pulse!=null && t>=.55f)
+                // Fire the attack at the start of the wind-up instead of at
+                // impact, giving an authored clip time to visibly anticipate.
+                // Core has already committed the action; triggers are art only.
+                if(!modelAttackSignalled && pulse!=null && t>=.16f)
                 {
-                    // Animation never authors the hit. Core already committed the
-                    // action before Play starts; these are optional visual cues.
                     if(tokens.TryGetValue(pulse.UnitId,out var sourceToken))
                         sourceToken.ModelMotion?.AttackTarget();
+                    modelAttackSignalled=true;
+                }
+                if(!modelImpactSignalled && pulse!=null && t>=.55f)
+                {
                     if(!string.IsNullOrEmpty(pulse.TargetId) &&
                         tokens.TryGetValue(pulse.TargetId,out var targetToken))
                     {
@@ -1215,14 +1231,12 @@ namespace Ninefold.Presentation
                             effect.Health.HealthAfter>effect.Health.HealthBefore;
                         bool damaged=effect?.Health!=null &&
                             effect.Health.HealthAfter<effect.Health.HealthBefore;
-                        if(recovered)targetToken.ModelMotion?.ReceiveHeal();
+                        if(newlyDefeated) targetToken.ModelMotion?.Fall();
+                        else if(recovered)targetToken.ModelMotion?.ReceiveHeal();
                         else if(damaged || effect?.Status?.Applies==true)
                             targetToken.ModelMotion?.ReceiveHit();
-                        var defeated=update.After.Units.FirstOrDefault(u=>u.Id==pulse.TargetId);
-                        if(defeated?.Health?.IsDefeated==true)
-                            targetToken.ModelMotion?.Fall();
                     }
-                    modelActionSignalled=true;
+                    modelImpactSignalled=true;
                 }
                 float moveTime = pulse == null ? t : Mathf.Clamp01(t/.55f);
                 float strike = Mathf.Clamp01((t-.55f)/.45f);
@@ -1309,7 +1323,7 @@ namespace Ninefold.Presentation
                         // healing cue can unfold Olyra's existing protective
                         // form; it may not give a shield, damage or new effect.
                         bool protect=acting&&healed || target&&healed;
-                        float dead=after?.Health?.IsDefeated==true?strike:0f;
+                        float dead=newlyDefeated && target?strike:0f;
                         float movementEnvelope=travelling?Mathf.Sin(moveTime*Mathf.PI):0f;
                         token.BondVisual.Pose(moveTime*2.5f,movementEnvelope,
                             acting?Mathf.Sin(t*Mathf.PI):0f,
@@ -1323,7 +1337,9 @@ namespace Ninefold.Presentation
                             if(heading.sqrMagnitude>.0001f)token.Body.transform.localRotation=Quaternion.LookRotation(heading);
                         }
                     }
-                    if (after?.Health?.IsDefeated == true)
+                    // Do not collapse every previously fallen actor each time
+                    // any unit acts. Only the new knockout receives this cue.
+                    if (newlyDefeated && pulse?.TargetId == before.Id)
                     {
                         PoseAshboundDistal(token,0f,0f,0f,strike);
                         token.Body.transform.localScale=token.Scale*(1-strike*.85f);
@@ -1367,17 +1383,22 @@ namespace Ninefold.Presentation
                         abilityRing.transform.localScale = new Vector3(
                             recoveryRadius,.025f,recoveryRadius);
                     }
-                    float bloom = Mathf.Sin(strike*Mathf.PI);
-                    for(int i=0;i<impactShards.Length;i++)
+                    // Healing uses only the legible recovery ring; do not
+                    // animate eight invisible shard renderers on every frame.
+                    if (!healing)
                     {
-                        float angle = i*Mathf.PI*2f/impactShards.Length;
-                        var direction = new Vector3(Mathf.Cos(angle),.12f,
-                            Mathf.Sin(angle)).normalized;
-                        var shard=impactShards[i];
-                        shard.localPosition = direction*(.18f+.6f*strike);
-                        shard.localRotation = Quaternion.LookRotation(direction);
-                        shard.localScale = new Vector3(.045f,.05f,.14f+.38f*bloom);
-                        impactShardRenderers[i].sharedMaterial = burstMaterial;
+                        float bloom = Mathf.Sin(strike*Mathf.PI);
+                        for(int i=0;i<impactShards.Length;i++)
+                        {
+                            float angle = i*Mathf.PI*2f/impactShards.Length;
+                            var direction = new Vector3(Mathf.Cos(angle),.12f,
+                                Mathf.Sin(angle)).normalized;
+                            var shard=impactShards[i];
+                            shard.localPosition = direction*(.18f+.6f*strike);
+                            shard.localRotation = Quaternion.LookRotation(direction);
+                            shard.localScale = new Vector3(.045f,.05f,.14f+.38f*bloom);
+                            impactShardRenderers[i].sharedMaterial = burstMaterial;
+                        }
                     }
                     if (hasStatus)
                     {
