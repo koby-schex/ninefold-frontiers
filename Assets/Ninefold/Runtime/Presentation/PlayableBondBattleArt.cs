@@ -8,6 +8,7 @@ using UnityEngine.Rendering;
 using S=Ninefold.Core.Content.PlayableBondSource;
 using R=Ninefold.Core.Content.PlayableBondRig;
 using N=System.Numerics.Vector3;
+using SculptFinish=Ninefold.Core.Content.PlayableBondSculptFinish;
 using Object=UnityEngine.Object;
 
 namespace Ninefold.Presentation
@@ -207,8 +208,14 @@ namespace Ninefold.Presentation
                 var normalDelta=morph?new Vector3[count]:null;
                 for(int i=0;i<count;i++)
                 {
-                    var p=R.V(section.Vertices[i]);vertices.Add(Vec(p));
-                    var normal=Vec(section.Normals[i]);normals.Add(normal);
+                    var p=R.V(section.Vertices[i]);
+                    var sourceNormal=R.V(section.Normals[i]);
+                    // Shared, non-destructive sculpt of existing Vaskel/Tervan
+                    // tissue vertices. Keep skinning weights on the original
+                    // source so joint deformation and Olyra morph are stable.
+                    var finished=SculptFinish.RefinePosition(kind,section.SourceParts[i],p,sourceNormal);
+                    var normal=Vec(SculptFinish.RefineNormal(kind,section.SourceParts[i],p,sourceNormal));
+                    vertices.Add(Vec(finished));normals.Add(normal);
                     uv.Add(new Vector2(section.UVs[i][0],section.UVs[i][1]));
                     var w=R.Skin(plan,section.SourceParts[i],p);
                     weights[i]=new BoneWeight{boneIndex0=w.A,boneIndex1=w.B,
