@@ -18,7 +18,7 @@ def check(ok, message):
 check("bond==Bond.GreatStrider?4:bond==Bond.Burdenbeast?8:0" in rig and
       "if(rift&&b==Body)" in rig and
       "if(b==Tail)" in rig and
-      "no foot or locomotor" not in rig or "No contact point, creature locomotor limb" in rig,
+      "No contact point, creature locomotor limb" in rig,
       "Keep legless Vaskel source without generated locomotor limbs")
 check("float offset=burden?" in rig and
       "float stance=strider?.78f:.83f;" in rig and
@@ -41,7 +41,7 @@ check("S.ReadMesh" in render and
 check("PlayableCreatureMotionProfiles" in tests and
       "R.Limbs(R.Bond.Riftwalker)" in tests and
       "R.Limbs(R.Bond.Burdenbeast)" in tests and
-      "Staggered" not in tests,
+      "Tervan must have staggered swing and planted support contacts." in tests,
       "Core tests must cover Vaskel levitation and Tervan support")
 check("SourceIndices" in source and "ReadMesh" in source,
       "Imported source geometry must not be replaced")
