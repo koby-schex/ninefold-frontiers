@@ -216,6 +216,11 @@ namespace Ninefold.Presentation
                     var finished=SculptFinish.RefinePosition(kind,section.SourceParts[i],p,sourceNormal);
                     var normal=Vec(SculptFinish.RefineNormal(kind,section.SourceParts[i],p,sourceNormal));
                     vertices.Add(Vec(finished));normals.Add(normal);
+                    // Fitted scene bounds now include the final sculpted
+                    // profile, avoiding clipping at actual mobile camera
+                    // framing. This updates only decorative render bounds.
+                    asset.Min=N.Min(asset.Min,finished);
+                    asset.Max=N.Max(asset.Max,finished);
                     uv.Add(new Vector2(section.UVs[i][0],section.UVs[i][1]));
                     var w=R.Skin(plan,section.SourceParts[i],p);
                     weights[i]=new BoneWeight{boneIndex0=w.A,boneIndex1=w.B,

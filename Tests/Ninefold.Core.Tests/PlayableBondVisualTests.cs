@@ -28,6 +28,8 @@ internal static partial class Program
             PlayableSculptedGeometry);
         yield return ("Source sculpt relief tapers into anatomical attachment regions without changing partner parts",
             PlayableSculptAttachmentTapers);
+        yield return ("Vaskel and Tervan show distinct bounded primary volumes at actual source coordinates",
+            PlayableCreaturePrimaryVolume);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -215,7 +217,7 @@ internal static partial class Program
                 float distance=Vector3.Distance(original,vertex);
                 if(!float.IsFinite(vertex.LengthSquared()) ||
                    !float.IsFinite(finishNormal.LengthSquared()) ||
-                   distance>.018f || finishNormal.LengthSquared()<.8f ||
+                   distance>.060f || finishNormal.LengthSquared()<.8f ||
                    finishNormal.LengthSquared()>1.21f)
                     throw new Exception(kind+" invalid sculpt displacement or normal");
                 bool creature=kind==R.Bond.Riftwalker &&
@@ -241,6 +243,29 @@ internal static partial class Program
                 Equal(0,normalChanged);
             }
         }
+    }
+
+    private static void PlayableCreaturePrimaryVolume()
+    {
+        var normal=Vector3.UnitX;
+        var crescent=new Vector3(.16f,1.12f,-.24f);
+        var support=new Vector3(1.15f,.73f,.47f);
+        float vaskel=Vector3.Distance(crescent,
+            PlayableBondSculptFinish.RefinePosition(R.Bond.Riftwalker,
+                "Vaskel_CrescentTorso",crescent,normal));
+        float tervan=Vector3.Distance(support,
+            PlayableBondSculptFinish.RefinePosition(R.Bond.Burdenbeast,
+                "Tervan_Limb_L2",support,normal));
+        // Large-form geometry must remain visible after normal texturing,
+        // unlike earlier small-only surface displacement studies.
+        if(vaskel<.018f||tervan<.023f)
+            throw new Exception("Primary silhouette sculpt was lost.");
+        if(vaskel>.060f||tervan>.060f)
+            throw new Exception("Sculpt exceeded the protected model envelope.");
+        Equal(crescent,PlayableBondSculptFinish.RefinePosition(
+            R.Bond.GreatStrider,"Vaskel_CrescentTorso",crescent,normal));
+        Equal(support,PlayableBondSculptFinish.RefinePosition(
+            R.Bond.LivingVeil,"Tervan_Limb_L2",support,normal));
     }
 
     private static void PlayableSculptAttachmentTapers()

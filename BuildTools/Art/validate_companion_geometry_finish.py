@@ -33,7 +33,7 @@ check('name+"-original"' in export and 'name+"-rest"' in export and
       "Riftwalker-Burdenbeast-Tactical-Poses.png" in review,
       "Produce inspectable original, refined and motion source-mesh comparisons")
 check("PlayableSculptedGeometry" in tests and
-      "distance>.018f" in tests and
+      "distance>.060f" in tests and
       "Sculpt spilled into independent partner/gear" in tests,
       "Bound sculpt changes and protect Avarin/other companions")
 check("mesh.bindposes=bindposes;mesh.boneWeights=weights;" in runtime and
