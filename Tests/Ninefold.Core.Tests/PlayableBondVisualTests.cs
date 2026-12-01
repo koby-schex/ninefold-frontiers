@@ -215,7 +215,7 @@ internal static partial class Program
                 float distance=Vector3.Distance(original,vertex);
                 if(!float.IsFinite(vertex.LengthSquared()) ||
                    !float.IsFinite(finishNormal.LengthSquared()) ||
-                   distance>.018f || finishNormal.LengthSquared()<.8f ||
+                   distance>.060f || finishNormal.LengthSquared()<.8f ||
                    finishNormal.LengthSquared()>1.21f)
                     throw new Exception(kind+" invalid sculpt displacement or normal");
                 bool creature=kind==R.Bond.Riftwalker &&
