@@ -6,6 +6,19 @@ no creature limbs or other parts are created. Body forms remain provisional
 pending locked-reference art approval.
 """
 import math
+from decimal import Decimal, ROUND_HALF_UP
+
+def precise_four(value):
+    """Match JavaScript Number.toFixed(4) on the original binary float.
+
+    Python's built-in round uses half-even ties, while the existing Git
+    OBJ was exported with JS toFixed's half-away tie convention.
+    Decimal.from_float preserves the binary input for exact tie handling.
+    """
+    result=Decimal.from_float(float(value)).quantize(Decimal(".0001"),rounding=ROUND_HALF_UP)
+    if result==0:return "0"
+    return format(result,"f").rstrip("0").rstrip(".")
+
 
 def smooth(value):
     t=max(0.,min(1.,value))
@@ -60,16 +73,14 @@ def rewrite_obj(source,model):
                 changed+=1
                 highest=max(highest,distance)
             if model=="Burdenbeast" and not part.startswith("Avarin_Eye_"):
-                coords=[round(x,4) for x in finished]
-                out.append("v "+" ".join(f"{x:.4f}".rstrip("0").rstrip(".") if x else "0" for x in coords))
+                out.append("v "+" ".join(precise_four(x) for x in finished))
             else:
                 # Small original Avarin eye faces need their native 1-micron
                 # coordinate precision; 4-decimal rounding collapses real
                 # microtriangles and fails the exact mesh parser.
                 out.append("v "+" ".join(f"{x:.6f}" for x in finished))
         elif line.startswith("vt ") and model=="Burdenbeast":
-            uv=[round(float(x),4) for x in line[3:].split()]
-            out.append("vt "+" ".join(f"{x:.4f}".rstrip("0").rstrip(".") if x else "0" for x in uv))
+            out.append("vt "+" ".join(precise_four(float(x)) for x in line[3:].split()))
         else:
             out.append(line)
     minimum=500 if model=="Riftwalker" else 2600
