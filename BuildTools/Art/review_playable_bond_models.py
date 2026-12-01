@@ -112,6 +112,18 @@ def main():
             sheet.paste(frame(m,angle,13,w,h,1.95,label+" / "+label2),(col*w,row*h))
         tactical.paste(frame(rest,35,58,390,600,4.7,label+" / REST"),(0,row*600))
         tactical.paste(frame(state,35,58,390,600,4.7,label+" / "+("PROTECTIVE" if kind=="LivingVeil" else "MOTION")),(390,row*600))
+    # Dedicated true-source pose sheet at the real 58-degree battlefield tilt:
+    # Vaskel must remain legless in motion/attack/reaction; Tervan's eight
+    # contacts must remain readable. Rendering is an independent software
+    # projection, not a native Unity/iPhone screenshot.
+    focus=Image.new("RGB",(4*390,2*600),(25,30,39))
+    for row,kind in enumerate(("Riftwalker","Burdenbeast")):
+        pal=palette(args.source,kind)
+        for col,state in enumerate(("rest","motion","attack","impact")):
+            mesh=load(args.output/(kind+"-"+state+".obj"),pal)
+            focus.paste(frame(mesh,35,58,390,600,4.7,
+                kind+" / "+state.upper()),(col*390,row*600))
+    focus.save(args.output/"Riftwalker-Burdenbeast-Tactical-Poses.png")
     sheet.save(args.output/"Playable-Bond-Roster-Detail.png")
     tactical.save(args.output/"Playable-Bond-Roster-Tactical.png")
     print((args.output/"playable-bond-metrics.json").read_text())
