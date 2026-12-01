@@ -29,7 +29,7 @@ internal static class Program
         R.Plan plan,float fit,Vector3 center,float bottom,bool active,bool protect,
         float attack=0f,float hit=0f)
     {
-        float cycle=active?.94f:attack>0f?.21f:hit>0f?.65f:0f;
+        float cycle=active ? .94f : attack>0f ? .21f : hit>0f ? .65f : 0f;
         float motion=active?1f:0f;
         var poses=Enumerable.Range(0,plan.Pivots.Length).Select(i=>
             R.Pose(plan,i,cycle,motion,attack,hit,0,0)).ToArray();
