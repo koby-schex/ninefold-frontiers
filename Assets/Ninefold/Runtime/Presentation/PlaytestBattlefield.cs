@@ -721,7 +721,8 @@ namespace Ninefold.Presentation
                 if(token.OrganicLegRight!=null)
                     token.OrganicLegRight.localPosition=new Vector3(.15f,
                         -.32f+(moving?Mathf.Max(0,-gait)*.038f:0),-.02f);
-                PoseAshboundDistal(token,gait,lunge+brace*.45f,0f,0f);
+                lunge+=brace*.45f;
+                PoseAshboundDistal(token,gait,lunge,0f,0f);
                 return;
             }
             foreach(Transform part in token.Body.transform)
