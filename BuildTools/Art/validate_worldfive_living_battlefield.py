@@ -21,6 +21,9 @@ require("ambientField=null;" in battle and
         "terrain.SetActive(false); Object.Destroy(terrain);" in battle and
         "ambientField?.Update(Time.unscaledTime);" in battle,
         "Ambient objects must clear on map rebuild and animate only as art")
+require("float brace=attacking?" in (r/"Assets/Ninefold/Runtime/Presentation/FirstEncounterBattleArt.cs").read_text(encoding="utf-8") and
+        "float support=pair==0?" in (r/"Assets/Ninefold/Runtime/Presentation/FirstEncounterBattleArt.cs").read_text(encoding="utf-8"),
+        "Native wildlife must receive actual weighted-rig windup articulation")
 require("float brace=attacking?" in battle and
         "lunge+=brace*.45f;\n                PoseAshboundDistal(token,gait,lunge,0f,0f);" in battle,
         "Connected skinned Ashbound actor must anticipate committed strike")
