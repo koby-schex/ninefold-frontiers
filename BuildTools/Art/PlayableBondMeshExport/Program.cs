@@ -88,11 +88,50 @@ internal static class Program
         }
     }
 
+    // Quantify the exact source geometry changes shipped to Unity. Keep the
+    // visual review honest: a microtexture-only change cannot be presented as
+    // a rebuilt silhouette, and operator/equipment displacement is forbidden.
+    private static object SculptMetrics(R.Bond kind,S.Model model)
+    {
+        int modified=0, untouched=0;
+        double sumSquares=0,maxDisplacement=0;
+        var changedParts=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var section in model.Sections)
+            for(int i=0;i<section.Vertices.Count;i++)
+            {
+                string part=section.SourceParts[i];
+                Vector3 original=R.V(section.Vertices[i]);
+                Vector3 normal=R.V(section.Normals[i]);
+                Vector3 finished=SculptFinish.RefinePosition(kind,part,original,normal);
+                double distance=Vector3.Distance(original,finished);
+                if(distance>.00025)
+                {
+                    modified++;
+                    sumSquares+=distance*distance;
+                    maxDisplacement=Math.Max(maxDisplacement,distance);
+                    changedParts.Add(part);
+                    if(kind!=R.Bond.Riftwalker&&kind!=R.Bond.Burdenbeast)
+                        throw new InvalidDataException("Unauthorised companion sculpt "+kind);
+                    if(part.StartsWith("Avarin_",StringComparison.Ordinal))
+                        throw new InvalidDataException("Independent Avarin was modified: "+part);
+                }
+                else untouched++;
+            }
+        if((kind==R.Bond.Riftwalker||kind==R.Bond.Burdenbeast)&&modified<200)
+            throw new InvalidDataException("No meaningful existing tissue vertices sculpted: "+kind);
+        return new {model=kind.ToString(),modifiedVertices=modified,unchangedVertices=untouched,
+            modifiedSourceParts=changedParts.Count,
+            maximumDisplacement=maxDisplacement,
+            rmsDisplacement=modified==0?0:Math.Sqrt(sumSquares/modified),
+            originalAssetFilesModified=false};
+    }
+
     public static int Main(string[] args)
     {
         if(args.Length!=2)throw new ArgumentException("Supply packed source directory and output directory.");
         string source=args[0],dir=args[1];Directory.CreateDirectory(dir);
         var reports=new List<object>();
+        var sculptReports=new List<object>();
         foreach(R.Bond kind in Enum.GetValues(typeof(R.Bond)))
         {
             string name=kind.ToString(),folder=Path.Combine(source,name);
@@ -100,6 +139,7 @@ internal static class Program
                 p=>File.Exists(Path.Combine(folder,p+".bytes")));
             var model=S.ReadMesh(File.ReadLines(Path.Combine(folder,name+".obj.bytes")),surfaces);
             var plan=R.Build(kind,model);
+            sculptReports.Add(SculptMetrics(kind,model));
             Vector3 min=plan.Min,max=plan.Max;
             S.Model shelter=null;
             if(kind==R.Bond.LivingVeil)
@@ -137,6 +177,8 @@ internal static class Program
         }
         File.WriteAllText(Path.Combine(dir,"playable-bond-metrics.json"),
             JsonSerializer.Serialize(reports,new JsonSerializerOptions{WriteIndented=true}));
+        File.WriteAllText(Path.Combine(dir,"vaskel-tervan-sculpt-metrics.json"),
+            JsonSerializer.Serialize(sculptReports,new JsonSerializerOptions{WriteIndented=true}));
         return 0;
     }
 }

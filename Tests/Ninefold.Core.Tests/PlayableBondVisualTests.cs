@@ -26,6 +26,8 @@ internal static partial class Program
             PlayableCreatureMotionProfiles);
         yield return ("Live Vaskel and Tervan sculpt finishing adds bounded real vertex relief without changing canon parts",
             PlayableSculptedGeometry);
+        yield return ("Source sculpt relief tapers into anatomical attachment regions without changing partner parts",
+            PlayableSculptAttachmentTapers);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -239,6 +241,42 @@ internal static partial class Program
                 Equal(0,normalChanged);
             }
         }
+    }
+
+    private static void PlayableSculptAttachmentTapers()
+    {
+        var n=Vector3.UnitX;
+        var rift=R.Bond.Riftwalker;
+        var burden=R.Bond.Burdenbeast;
+        // The starting and ending regions fade to the original mesh rather
+        // than exposing sharp seams at existing tissue attachment boundaries.
+        var crescentLow=new Vector3(.19f,.52f,-.3f);
+        var crescentHigh=new Vector3(.19f,1.66f,-.3f);
+        Equal(crescentLow,PlayableBondSculptFinish.RefinePosition(
+            rift,"Vaskel_CrescentTorso",crescentLow,n));
+        Equal(crescentHigh,PlayableBondSculptFinish.RefinePosition(
+            rift,"Vaskel_CrescentTorso",crescentHigh,n));
+        var limbFoot=new Vector3(1.1f,.19f,.5f);
+        var limbRoot=new Vector3(1.1f,1.36f,.5f);
+        Equal(limbFoot,PlayableBondSculptFinish.RefinePosition(
+            burden,"Tervan_Limb_L2",limbFoot,n));
+        Equal(limbRoot,PlayableBondSculptFinish.RefinePosition(
+            burden,"Tervan_Limb_L2",limbRoot,n));
+        var torsoEnd=new Vector3(.5f,1.2f,-2.72f);
+        Equal(torsoEnd,PlayableBondSculptFinish.RefinePosition(
+            burden,"Tervan_Torso",torsoEnd,n));
+        var innerCrescent=new Vector3(.16f,1.12f,-.24f);
+        var innerLimb=new Vector3(1.15f,.73f,.47f);
+        if(Vector3.Distance(innerCrescent,PlayableBondSculptFinish.RefinePosition(
+            rift,"Vaskel_CrescentTorso",innerCrescent,n))<.0001f ||
+           Vector3.Distance(innerLimb,PlayableBondSculptFinish.RefinePosition(
+            burden,"Tervan_Limb_L2",innerLimb,n))<.0001f)
+            throw new Exception("Interior source tissue relief was lost.");
+        // Avarin operator and fixed equipment are excluded, regardless of
+        // their position inside the creature's sculpt volume.
+        foreach(var kind in new[]{rift,burden})
+            Equal(innerLimb,PlayableBondSculptFinish.RefinePosition(
+                kind,"Avarin_Torso",innerLimb,n));
     }
 
     private static void PlayableRigPoses()

@@ -15,26 +15,45 @@ namespace Ninefold.Core.Content
         private static bool Starts(string source, string prefix) =>
             source != null && source.StartsWith(prefix,StringComparison.Ordinal);
 
+        private static float Smooth01(float t)
+        {
+            t=MathF.Max(0f,MathF.Min(1f,t));
+            return t*t*(3f-2f*t);
+        }
+
+        /// <summary>
+        /// Soft anatomical edge mask. Blend to original vertices at the end
+        /// of each existing tissue section so surface folds do not terminate
+        /// in a visible hard ridge near connections and contact pads.
+        /// This mask only sculpts the originally modeled part, not a new one.
+        /// </summary>
+        private static float Taper(float coordinate,float begin,float end,float margin)
+        {
+            return Smooth01((coordinate-begin)/margin)*
+                Smooth01((end-coordinate)/margin);
+        }
+
         private static float Height(PlayableBondRig.Bond kind,string part,Vector3 p)
         {
-            // Sculpt-scale relief, not a detail texture. Reconstructible from
-            // local coordinates, independent of texture seam placement.
-            // Large soft structure is already present in the locked OBJ.
             if(kind==PlayableBondRig.Bond.Riftwalker)
             {
                 if(Starts(part,"Vaskel_CrescentTorso"))
                 {
-                    float longitudinal=p.Y*11.2f+p.Z*3.1f;
-                    float fiber=MathF.Sin(p.X*22f+p.Z*8.5f+
-                        .45f*MathF.Sin(longitudinal*.46f));
-                    float folds=MathF.Sin(longitudinal*1.8f+p.X*5.2f);
-                    return .0065f*fiber+.0045f*folds;
+                    // Two coherent directions: longitudinal tissue load and
+                    // secondary curved compression. The organic banding fades
+                    // into the source mesh at the contactless crescent ends.
+                    float mask=Taper(p.Y,.52f,1.66f,.21f);
+                    float length=p.Y*9.1f+p.Z*2.4f;
+                    float saddle=MathF.Sin(length+.38f*MathF.Sin(p.X*9f));
+                    float fiber=MathF.Sin(p.Z*15.1f+p.X*13f+p.Y*4.2f);
+                    return mask*(.010f*saddle+.0038f*fiber);
                 }
                 if(Starts(part,"Vaskel_Counterweight"))
                 {
-                    float flow=p.Y*14.7f-p.X*8.2f;
-                    return .006f*MathF.Sin(flow)+
-                        .003f*MathF.Sin(p.Z*19f+p.Y*8.7f);
+                    float mask=Taper(p.Y,.53f,1.09f,.12f);
+                    float flow=p.Y*10.5f-p.X*8.2f;
+                    return mask*(.0095f*MathF.Sin(flow)+
+                        .003f*MathF.Sin(p.Z*16f+p.Y*5.9f));
                 }
                 return 0f;
             }
@@ -42,20 +61,28 @@ namespace Ninefold.Core.Content
             {
                 if(Starts(part,"Tervan_Torso"))
                 {
-                    // Broad structural bands follow the original long body,
-                    // with a shallow cross-grain: not uniform random noise.
-                    float length=p.Z*9.4f+p.X*1.8f;
-                    return .009f*MathF.Sin(length)+
-                        .0035f*MathF.Sin(p.Y*18f-p.Z*3.1f);
+                    // Clear broad muscle planes along the existing elongated
+                    // torso, with fine modulation under the source materials.
+                    float mask=Taper(p.Z,-2.72f,2.37f,.65f);
+                    float bodyFlow=p.Z*6.1f+p.X*1.4f;
+                    float strata=MathF.Sin(bodyFlow+.35f*MathF.Sin(p.Y*4.3f));
+                    float fibers=MathF.Sin(p.Y*15f-p.Z*2.9f);
+                    return mask*(.011f*strata+.003f*fibers);
                 }
                 if(Starts(part,"Tervan_Limb_"))
                 {
-                    float longitudinal=p.Y*19f+p.Z*4.8f;
-                    return .0055f*MathF.Sin(longitudinal)+
-                        .0028f*MathF.Sin(p.X*15.3f+p.Z*9f);
+                    // Weight-bearing tissue is most defined at mid-limb;
+                    // soften at the existing shoulder and ground-contact end.
+                    float mask=Taper(p.Y,.19f,1.36f,.22f);
+                    float longitudinal=p.Y*13.2f+p.Z*3.5f;
+                    return mask*(.008f*MathF.Sin(longitudinal)+
+                        .0025f*MathF.Sin(p.X*12f+p.Z*7.8f));
                 }
                 if(Starts(part,"Tervan_SupportRidge_"))
-                    return .0035f*MathF.Sin(p.Z*13f+p.Y*7.6f);
+                {
+                    float mask=Taper(p.Y,1.01f,1.67f,.16f);
+                    return mask*.006f*MathF.Sin(p.Z*9.3f+p.Y*5.6f);
+                }
                 return 0f;
             }
             return 0f;
