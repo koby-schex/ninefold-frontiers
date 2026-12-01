@@ -59,10 +59,13 @@ def rewrite_obj(source,model):
             if distance>1e-5:
                 changed+=1
                 highest=max(highest,distance)
-            if model=="Burdenbeast":
+            if model=="Burdenbeast" and not part.startswith("Avarin_Eye_"):
                 coords=[round(x,4) for x in finished]
                 out.append("v "+" ".join(f"{x:.4f}".rstrip("0").rstrip(".") if x else "0" for x in coords))
             else:
+                # Small original Avarin eye faces need their native 1-micron
+                # coordinate precision; 4-decimal rounding collapses real
+                # microtriangles and fails the exact mesh parser.
                 out.append("v "+" ".join(f"{x:.6f}" for x in finished))
         elif line.startswith("vt ") and model=="Burdenbeast":
             uv=[round(float(x),4) for x in line[3:].split()]
