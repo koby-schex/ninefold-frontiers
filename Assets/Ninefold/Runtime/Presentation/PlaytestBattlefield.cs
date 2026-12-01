@@ -78,6 +78,7 @@ namespace Ninefold.Presentation
         private string rescueSubjectId;
         private readonly GameObject destination, selection, inspection, impact, statusPulse;
         private readonly GameObject impactBurst;
+        private readonly GameObject abilityRing;
         private readonly Transform[] impactShards = new Transform[8];
         private readonly Renderer[] impactShardRenderers = new Renderer[8];
         private readonly Renderer impactRenderer;
@@ -221,6 +222,10 @@ namespace Ninefold.Presentation
                 impactShardRenderers[i]=shard.GetComponent<Renderer>();
             }
             impactBurst.SetActive(false);
+            // A legible ground-plane recovery pulse distinguishes healing from
+            // damaging impacts without adding another light or particle system.
+            abilityRing = MarkerRing("Committed ability recovery ring",friendly,1f);
+            abilityRing.SetActive(false);
             statusPulse = Primitive("Status effect pulse", PrimitiveType.Cylinder, Vector3.zero,
                 new Vector3(.5f,.015f,.5f), Make(new Color(.69f,.43f,.95f)));
             statusPulse.SetActive(false);
@@ -1167,7 +1172,8 @@ namespace Ninefold.Presentation
         {
             isActionPlayback=true;
             path.positionCount = 0; range.positionCount = 0; destination.SetActive(false);
-            inspection.SetActive(false); impact.SetActive(false); statusPulse.SetActive(false); impactBurst.SetActive(false);
+            inspection.SetActive(false); impact.SetActive(false); statusPulse.SetActive(false);
+            impactBurst.SetActive(false); abilityRing.SetActive(false);
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
             foreach (var t in tokens.Values) t.TargetRing.SetActive(false);
             // Keep before-state bars visible during playback; reconcile authoritative after-state once finished.
@@ -1348,8 +1354,19 @@ namespace Ninefold.Presentation
                     impactLight.color = burstMaterial.color;
                     impactLight.transform.position = target.Body.transform.position + Vector3.up*.35f;
                     impactLight.intensity = 1.7f*impactEnvelope;
-                    impactBurst.SetActive(true);
+                    impactBurst.SetActive(!healing);
                     impactBurst.transform.position = target.Body.transform.position;
+                    abilityRing.SetActive(healing);
+                    if (healing)
+                    {
+                        // Purely decorative: the committed Core health delta is
+                        // authoritative; the ring never modifies a unit or zone.
+                        abilityRing.transform.position = target.Body.transform.position -
+                            Vector3.up * (target.Height*.5f-.07f);
+                        float recoveryRadius = .65f + 1.15f * strike;
+                        abilityRing.transform.localScale = new Vector3(
+                            recoveryRadius,.025f,recoveryRadius);
+                    }
                     float bloom = Mathf.Sin(strike*Mathf.PI);
                     for(int i=0;i<impactShards.Length;i++)
                     {
@@ -1377,7 +1394,8 @@ namespace Ninefold.Presentation
             if (!shown) AddFeedback(update,false);
             if(movement!=null && tokens.TryGetValue(movement.UnitId,out var finishedToken))
                 finishedToken.ModelMotion?.EndMovement();
-            path.positionCount=0; impact.SetActive(false); statusPulse.SetActive(false); impactBurst.SetActive(false);
+            path.positionCount=0; impact.SetActive(false); statusPulse.SetActive(false);
+            impactBurst.SetActive(false); abilityRing.SetActive(false);
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
             isActionPlayback=false;
             Reconcile(update.After);
@@ -1419,7 +1437,8 @@ namespace Ninefold.Presentation
             foreach(var token in tokens.Values)
             {token.ModelMotion?.ResetPresentation();token.BondVisual?.Reset();}
             foreach (var item in feedback) item.Label.RemoveFromHierarchy(); feedback.Clear();
-            impactBurst.SetActive(false); impactLight.enabled=false; cameraImpulse=Vector2.zero;
+            impactBurst.SetActive(false); abilityRing.SetActive(false);
+            impactLight.enabled=false; cameraImpulse=Vector2.zero;
             world.SetActive(false); camera.enabled = true; camera.rect = new Rect(0, 0, 1, 1);
         }
         public static Vector3 Vector(FieldPoint p) => new Vector3((float)p.X, (float)p.Y, (float)p.Z);
