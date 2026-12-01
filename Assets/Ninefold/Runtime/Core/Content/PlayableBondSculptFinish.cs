@@ -46,13 +46,22 @@ namespace Ninefold.Core.Content
                     float length=p.Y*9.1f+p.Z*2.4f;
                     float saddle=MathF.Sin(length+.38f*MathF.Sin(p.X*9f));
                     float fiber=MathF.Sin(p.Z*15.1f+p.X*13f+p.Y*4.2f);
-                    return mask*(.010f*saddle+.0038f*fiber);
+                    // A continuous anatomical ridge creates a discernible
+                    // primary body plane even at the portrait tactical camera
+                    // angle. It fades naturally at the crescent's ends.
+                    float crest=MathF.Cos(p.X*6.2f+p.Z*2.7f);
+                    float mass=.027f*crest*Smooth01(mask);
+                    return mask*(.010f*saddle+.0038f*fiber)+mass;
                 }
                 if(Starts(part,"Vaskel_Counterweight"))
                 {
                     float mask=Taper(p.Y,.53f,1.09f,.12f);
                     float flow=p.Y*10.5f-p.X*8.2f;
-                    return mask*(.0095f*MathF.Sin(flow)+
+                    // The existing counterweight now has one fuller
+                    // directional load-bearing flank without adding any
+                    // grounding appendage to legless Vaskel.
+                    float flank=MathF.Cos(p.Z*10.2f-p.X*2.8f);
+                    return mask*(.025f*flank+.0095f*MathF.Sin(flow)+
                         .003f*MathF.Sin(p.Z*16f+p.Y*5.9f));
                 }
                 return 0f;
@@ -67,7 +76,12 @@ namespace Ninefold.Core.Content
                     float bodyFlow=p.Z*6.1f+p.X*1.4f;
                     float strata=MathF.Sin(bodyFlow+.35f*MathF.Sin(p.Y*4.3f));
                     float fibers=MathF.Sin(p.Y*15f-p.Z*2.9f);
-                    return mask*(.011f*strata+.003f*fibers);
+                    // Large, asymmetric back-to-flank volumes are more
+                    // legible at battle camera scale than microtexture alone.
+                    float support=MathF.Cos(p.X*3.5f)*(.6f+
+                        .4f*MathF.Cos(p.Z*1.65f));
+                    return mask*(.029f*support+.011f*strata+
+                        .003f*fibers);
                 }
                 if(Starts(part,"Tervan_Limb_"))
                 {
@@ -75,13 +89,18 @@ namespace Ninefold.Core.Content
                     // soften at the existing shoulder and ground-contact end.
                     float mask=Taper(p.Y,.19f,1.36f,.22f);
                     float longitudinal=p.Y*13.2f+p.Z*3.5f;
-                    return mask*(.008f*MathF.Sin(longitudinal)+
+                    // Original eight muscular legs keep their exact
+                    // feet/hip attachment: thicker central support bundles,
+                    // rather than eight disconnected cylinders.
+                    float muscle=MathF.Cos(p.Y*4.2f+p.Z*.7f);
+                    return mask*(.026f*muscle+.008f*MathF.Sin(longitudinal)+
                         .0025f*MathF.Sin(p.X*12f+p.Z*7.8f));
                 }
                 if(Starts(part,"Tervan_SupportRidge_"))
                 {
                     float mask=Taper(p.Y,1.01f,1.67f,.16f);
-                    return mask*.006f*MathF.Sin(p.Z*9.3f+p.Y*5.6f);
+                    return mask*(.015f*MathF.Cos(p.Z*4.4f)+
+                        .006f*MathF.Sin(p.Z*9.3f+p.Y*5.6f));
                 }
                 return 0f;
             }
