@@ -33,6 +33,75 @@ namespace Ninefold.Presentation
 
         [SerializeField] private List<Entry> entries = new List<Entry>();
 
+        // Conservative per-actor ceilings for phones, not a claim that a
+        // visually approved asset is canon-final. Artists may optimize a
+        // model before changing its ApprovedForBattle flag.
+        internal const int MaxVisibleRenderers = 48;
+        internal const int MaxModelTriangles = 160000;
+        internal const int MaxSkinnedBones = 192;
+        internal const int MaxModelAnimators = 4;
+
+        /// <summary>
+        /// Reject accidentally expensive or interactive source-art prefabs
+        /// before Instantiate invokes any component lifecycle callbacks.
+        /// Geometry checks use index counts, avoiding mesh.triangles allocations.
+        /// This review is additive to, not a substitute for, iPhone profiling.
+        /// </summary>
+        internal static bool TryAuditPrefab(GameObject prefab, out string issue)
+        {
+            issue = null;
+            if (prefab == null) { issue = "Missing prefab"; return false; }
+            if (prefab.GetComponentsInChildren<MonoBehaviour>(true).Length != 0)
+            {
+                issue = "Visual-only prefabs must not contain MonoBehaviour scripts";
+                return false;
+            }
+            var renderers = prefab.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0 || renderers.Length > MaxVisibleRenderers)
+            {
+                issue = "Renderer count outside mobile budget: " + renderers.Length;
+                return false;
+            }
+            var animators = prefab.GetComponentsInChildren<Animator>(true);
+            if (animators.Length > MaxModelAnimators)
+            {
+                issue = "Too many Animator components: " + animators.Length;
+                return false;
+            }
+            long triangleCount = 0;
+            foreach (var renderer in renderers)
+            {
+                Mesh mesh = null;
+                if (renderer is SkinnedMeshRenderer skinned)
+                {
+                    mesh = skinned.sharedMesh;
+                    if (skinned.bones.Length > MaxSkinnedBones)
+                    {
+                        issue = "Skinned bone count exceeds mobile budget";
+                        return false;
+                    }
+                }
+                else if (renderer is MeshRenderer)
+                {
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    if (filter != null) mesh = filter.sharedMesh;
+                }
+                if (mesh == null) continue;
+                for (int sub = 0; sub < mesh.subMeshCount; ++sub)
+                {
+                    var topology = mesh.GetTopology(sub);
+                    if (topology != MeshTopology.Triangles) continue;
+                    triangleCount += (long)mesh.GetIndexCount(sub) / 3;
+                    if (triangleCount > MaxModelTriangles)
+                    {
+                        issue = "Triangle count exceeds mobile budget";
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
         public bool TryGetApproved(string unitId,out Entry entry)
         {
             entry=null;

@@ -776,10 +776,9 @@ namespace Ninefold.Presentation
             // An approved battle prefab is art only. Reject live gameplay
             // scripts before Instantiate so OnEnable cannot execute on the
             // battlefield. Animators and renderers remain supported.
-            if(selected.Prefab.GetComponentsInChildren<MonoBehaviour>(true).Length>0)
+            if(!FrontiersBattleVisualCatalog.TryAuditPrefab(selected.Prefab,out var auditIssue))
             {
-                Debug.LogWarning("Battle model "+unitId+
-                    " contains MonoBehaviour scripts; remove them from the visual-only prefab.");
+                Debug.LogWarning("Battle model "+unitId+" rejected: "+auditIssue);
                 return false;
             }
 
@@ -1403,7 +1402,7 @@ namespace Ninefold.Presentation
         {
             isActionPlayback=false;
             foreach(var token in tokens.Values)
-            {token.ModelMotion?.EndMovement();token.BondVisual?.Reset();}
+            {token.ModelMotion?.ResetPresentation();token.BondVisual?.Reset();}
             foreach (var item in feedback) item.Label.RemoveFromHierarchy(); feedback.Clear();
             impactBurst.SetActive(false); impactLight.enabled=false; cameraImpulse=Vector2.zero;
             world.SetActive(false); camera.enabled = true; camera.rect = new Rect(0, 0, 1, 1);
