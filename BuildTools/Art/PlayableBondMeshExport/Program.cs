@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using R=Ninefold.Core.Content.PlayableBondRig;
 using S=Ninefold.Core.Content.PlayableBondSource;
+using SculptFinish=Ninefold.Core.Content.PlayableBondSculptFinish;
 
 internal static class Program
 {
@@ -52,6 +53,11 @@ internal static class Program
                         v=R.ProtectiveVertex(part,original,R.V(shelter.RawVertices[source]));
                         n=R.V(shelter.RawNormals[source]);
                     }
+                    // Match Unity live source vertex sculpt exactly. Skin
+                    // lookup remains authored against the untouched source.
+                    var finished=SculptFinish.RefinePosition(kind,part,v,n);
+                    n=SculptFinish.RefineNormal(kind,part,v,n);
+                    v=finished;
                     var w=R.Skin(plan,part,original);
                     v=Move(v,plan.Pivots[w.A],poses[w.A],rot[w.A])*w.W+
                         Move(v,plan.Pivots[w.B],poses[w.B],rot[w.B])*(1-w.W);
