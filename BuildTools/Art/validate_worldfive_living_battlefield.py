@@ -22,7 +22,7 @@ require("ambientField=null;" in battle and
         "ambientField?.Update(Time.unscaledTime);" in battle,
         "Ambient objects must clear on map rebuild and animate only as art")
 require("float brace=attacking?" in battle and
-        "PoseAshboundDistal(token,gait,lunge+brace*.45f,0f,0f);" in battle,
+        "lunge+=brace*.45f;\n                PoseAshboundDistal(token,gait,lunge,0f,0f);" in battle,
         "Connected skinned Ashbound actor must anticipate committed strike")
 require("var scene=BattlefieldArtPlan.Build(map,missionId,environmentKey,attempt,proceduralCover);" in battle and
         "Reconcile(update.After);" in battle,
