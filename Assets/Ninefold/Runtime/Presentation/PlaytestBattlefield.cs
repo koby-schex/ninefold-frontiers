@@ -776,10 +776,9 @@ namespace Ninefold.Presentation
             // An approved battle prefab is art only. Reject live gameplay
             // scripts before Instantiate so OnEnable cannot execute on the
             // battlefield. Animators and renderers remain supported.
-            if(selected.Prefab.GetComponentsInChildren<MonoBehaviour>(true).Length>0)
+            if(!FrontiersBattleVisualCatalog.TryAuditPrefab(selected.Prefab,out var auditIssue))
             {
-                Debug.LogWarning("Battle model "+unitId+
-                    " contains MonoBehaviour scripts; remove them from the visual-only prefab.");
+                Debug.LogWarning("Battle model "+unitId+" rejected: "+auditIssue);
                 return false;
             }
 
