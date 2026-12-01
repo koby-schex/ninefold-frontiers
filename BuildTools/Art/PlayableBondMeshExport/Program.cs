@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using R=Ninefold.Core.Content.PlayableBondRig;
 using S=Ninefold.Core.Content.PlayableBondSource;
+using SculptFinish=Ninefold.Core.Content.PlayableBondSculptFinish;
 
 internal static class Program
 {
@@ -27,7 +28,7 @@ internal static class Program
         =>Vector3.Transform(v-pivot,q)+pivot+pose.Translation;
     private static void Write(string dir,string label,R.Bond kind,S.Model model,S.Model shelter,
         R.Plan plan,float fit,Vector3 center,float bottom,bool active,bool protect,
-        float attack=0f,float hit=0f)
+        float attack=0f,float hit=0f,bool sculpt=true)
     {
         float cycle=active ? .94f : attack>0f ? .21f : hit>0f ? .65f : 0f;
         float motion=active?1f:0f;
@@ -51,6 +52,14 @@ internal static class Program
                         int source=section.SourceIndices[i];
                         v=R.ProtectiveVertex(part,original,R.V(shelter.RawVertices[source]));
                         n=R.V(shelter.RawNormals[source]);
+                    }
+                    // Match Unity live source vertex sculpt exactly. Skin
+                    // lookup remains authored against the untouched source.
+                    if(sculpt)
+                    {
+                        var finished=SculptFinish.RefinePosition(kind,part,v,n);
+                        n=SculptFinish.RefineNormal(kind,part,v,n);
+                        v=finished;
                     }
                     var w=R.Skin(plan,part,original);
                     v=Move(v,plan.Pivots[w.A],poses[w.A],rot[w.A])*w.W+
@@ -112,6 +121,10 @@ internal static class Program
             if(shelter!=null)Write(dir,name+"-protective",kind,model,shelter,plan,fit,center,min.Y,false,true);
             if(kind==R.Bond.Riftwalker||kind==R.Bond.Burdenbeast)
             {
+                // Original/finished paired mesh snapshots make actual sculpt
+                // displacement visibly inspectable, without altering assets.
+                Write(dir,name+"-original",kind,model,shelter,plan,fit,center,min.Y,
+                    false,false,sculpt:false);
                 // Real exported mesh snapshots using the same source rig and
                 // materials as combat. No approval/catalog promotion.
                 Write(dir,name+"-attack",kind,model,shelter,plan,fit,center,min.Y,false,false,attack:1f);
