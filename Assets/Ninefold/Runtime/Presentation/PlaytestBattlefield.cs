@@ -169,6 +169,18 @@ namespace Ninefold.Presentation
             Response(avarinGear,salvageResponse);Response(avarinWake,salvageResponse);
             foreach(var m in new[]{avarinFabric,avarinGear,avarinWake,avarinShadow})
                 m.mainTexture=equipmentTexture;
+            // A single shader-response hierarchy across all six Ashbound
+            // and both wildlife species; no per-enemy material allocation.
+            foreach(var m in new[]{sillrunner,seamstalker,runnerAccent,stalkerAccent})
+                WorldFiveMaterialFinish210.Organic(m,false,false,false,true);
+            foreach(var m in new[]{avarinSkin,foragerSkin})
+                WorldFiveMaterialFinish210.Organic(m,false,false,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinMantle,false,false,true,false);
+            foreach(var m in new[]{avarinFabric,foragerFabric})
+                WorldFiveMaterialFinish210.Organic(m,false,true,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinGear,true,false,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinWake,true,false,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinShadow,false,false,true,false);
             active = Make(new Color(.94f, .85f, .52f)); floor = Make(new Color(.075f, .12f, .17f));
             grid = Make(new Color(.16f, .23f, .29f)); gold = Make(new Color(.9f, .65f, .25f));
             cover = Make(new Color(.26f, .35f, .42f)); trim = Make(new Color(.42f, .52f, .57f));
