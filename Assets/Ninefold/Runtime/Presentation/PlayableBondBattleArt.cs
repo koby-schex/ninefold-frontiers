@@ -82,7 +82,8 @@ namespace Ninefold.Presentation
             var source=Load(path);
             if(source==null)return null;
             var texture=new Texture2D(2,2,TextureFormat.RGBA32,true,linear)
-            {name=path,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear};
+            {name=path,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,
+                anisoLevel=4,mipMapBias=-.25f};
             try
             {
                 if(!texture.LoadImage(source.bytes,false))
@@ -138,7 +139,15 @@ namespace Ninefold.Presentation
             // Applying its MTL classification again would double-fade it.
             float opacity=surface.Name=="olyra_membrane"?1:surface.Opacity;
             material.color=new Color(surface.Color[0],surface.Color[1],surface.Color[2],opacity);
-            Float(material,"_Metallic",0);
+            // Restrained ninefold material hierarchy: creature tissue stays nonmetallic,
+            // while existing authored mineral and equipment surfaces carry the
+            // only pronounced specular response. No invented symbols or colors.
+            bool hardSurface=surface.Name.IndexOf("mineral",StringComparison.OrdinalIgnoreCase)>=0 ||
+                surface.Name.IndexOf("ceramic",StringComparison.OrdinalIgnoreCase)>=0 ||
+                surface.Name.IndexOf("frame",StringComparison.OrdinalIgnoreCase)>=0;
+            Float(material,"_Metallic",hardSurface?.42f:0f);
+            Float(material,"_SpecularHighlights",1f);
+            Float(material,"_EnvironmentReflections",1f);
             Float(material,"_Smoothness",Mathf.Clamp(Mathf.Sqrt(surface.Exponent/100f)*.58f,.09f,.7f));
             if(surface.Texture!=null)
             {
@@ -158,7 +167,9 @@ namespace Ninefold.Presentation
             {
                 material.SetTexture("_MetallicGlossMap",finish);
                 Float(material,"_Smoothness",FinishResponse(surface.Name));
-                Float(material,"_Metallic",FinishResponse(surface.Name));
+                // The packed finish texture supplies per-pixel response. A base
+                // metallic scalar of one would turn living tissue into metal.
+                Float(material,"_Metallic",hardSurface?.42f:0f);
                 Float(material,"_SmoothnessTextureChannel",0);
                 material.EnableKeyword("_METALLICSPECGLOSSMAP");
             }
@@ -283,7 +294,12 @@ namespace Ninefold.Presentation
                     skin.sharedMesh=asset.Meshes[i];skin.sharedMaterial=asset.Materials[i];
                     skin.bones=bones;skin.rootBone=fit;skin.quality=SkinQuality.Bone2;
                     skin.localBounds=bounds;skin.updateWhenOffscreen=false;
-                    skin.shadowCastingMode=ShadowCastingMode.Off;skin.receiveShadows=false;
+                    // Directional lighting gives the high-detail source anatomy depth.
+                    // Cast shadows only from opaque sections so translucent
+                    // membranes do not become solid silhouettes.
+                    bool translucent=skin.sharedMaterial.renderQueue>=(int)RenderQueue.Transparent;
+                    skin.shadowCastingMode=translucent?ShadowCastingMode.Off:ShadowCastingMode.On;
+                    skin.receiveShadows=!translucent;
                     if(skin.sharedMesh.blendShapeCount>0)morphs.Add(skin);
                 }
                 instance=new Instance(asset.Plan,bones,morphs.ToArray());instance.Reset();

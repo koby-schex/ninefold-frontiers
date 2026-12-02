@@ -154,8 +154,11 @@ namespace Ninefold.Presentation
             renderer.sharedMesh=mesh;renderer.bones=bones;renderer.rootBone=bones[0];
             renderer.quality=SkinQuality.Bone2;renderer.sharedMaterials=materials;
             renderer.updateWhenOffscreen=false;
-            renderer.shadowCastingMode=ShadowCastingMode.Off;
-            renderer.receiveShadows=false;
+            // Connected organic forms need directional depth cues to read at
+            // portrait battle scale. Shadowing remains visual-only; the
+            // geometry has no gameplay collision or simulation authority.
+            renderer.shadowCastingMode=ShadowCastingMode.On;
+            renderer.receiveShadows=true;
             var bounds=mesh.bounds;
             // Conservative swing envelope measured in root-bone space.
             var origin=root.transform.InverseTransformPoint(bones[0].position);
