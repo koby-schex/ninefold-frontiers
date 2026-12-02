@@ -45,21 +45,29 @@ namespace Ninefold.Core.Content
                     float along=Taper(p.Z,-1.03f,1.08f,.35f);
                     float section=Taper(p.Y,4.88f,5.42f,.12f);
                     float taper=along*section;
+                    // Broad organic compression planes resolve at battle
+                    // camera scale; cross-body modulation stays low enough
+                    // to preserve the original sculpted spine and silhouette.
                     float thorax=MathF.Cos(p.Z*3.4f)*MathF.Cos(p.X*5.1f);
+                    float flank=MathF.Cos(p.X*3.35f)*
+                        (.65f+.35f*MathF.Cos(p.Z*2.4f));
                     float fine=MathF.Sin(p.Z*12.2f+p.X*7.4f);
-                    return taper*(.019f*thorax+.003f*fine);
+                    return taper*(.019f*thorax+.009f*flank+.003f*fine);
                 }
                 if(Starts(part,"Ilyth_ShortNeck"))
                 {
                     float mask=Taper(p.Z,.48f,1.31f,.16f);
+                    float load=MathF.Cos(p.Y*4.1f-p.Z*2.3f);
                     return mask*(.012f*MathF.Cos(p.Y*9.4f+p.X*5.2f)+
-                        .002f*MathF.Sin(p.Z*21f));
+                        .006f*load+.002f*MathF.Sin(p.Z*21f));
                 }
                 if(Starts(part,"Ilyth_Limb_"))
                 {
                     float mask=Taper(p.Y,.34f,5.03f,.58f);
                     float support=MathF.Cos(p.Y*3.6f+p.Z*1.1f);
-                    return mask*(.014f*support+.0028f*MathF.Sin(p.Y*12f+p.Z*6f));
+                    float tether=MathF.Cos(p.Y*5.1f-p.Z*2.0f);
+                    return mask*(.014f*support+.007f*tether+
+                        .0028f*MathF.Sin(p.Y*12f+p.Z*6f));
                 }
                 return 0f;
             }
@@ -73,7 +81,11 @@ namespace Ninefold.Core.Content
                     float mask=Taper(p.Y,2.44f,3.00f,.095f);
                     float crown=MathF.Cos(5f*MathF.Atan2(p.X,p.Z));
                     float breath=MathF.Cos(p.Z*5.7f+p.X*3.3f);
-                    return mask*(.016f*crown+.006f*breath);
+                    // The central core gains a readable secondary pressure
+                    // plane without moving any of five original membrane
+                    // lobes or changing their protective correspondence.
+                    float inner=MathF.Cos(p.Y*6.5f+p.X*2.2f);
+                    return mask*(.016f*crown+.006f*breath+.007f*inner);
                 }
                 return 0f;
             }
