@@ -212,8 +212,12 @@ namespace Ninefold.Presentation
             battlefieldKey = keyObject.AddComponent<Light>();
             battlefieldKey.type = LightType.Directional;
             battlefieldKey.shadows = LightShadows.None;
-            battlefieldKey.intensity = 1.05f;
-            battlefieldKey.transform.localRotation = Quaternion.Euler(48f,-38f,0f);
+            // A single shared, mobile-safe directional light: keep unit
+            // silhouettes distinguishable on dark World Five battle tiles.
+            // No realtime shadow maps or extra light-per-actor costs.
+            battlefieldKey.color = new Color(.91f,.94f,1f);
+            battlefieldKey.intensity = 1.08f;
+            battlefieldKey.transform.localRotation = Quaternion.Euler(43f,-34f,0f);
             var hitLightObject = new GameObject("Pooled ability impact light");
             hitLightObject.transform.SetParent(world.transform,false);
             impactLight = hitLightObject.AddComponent<Light>();
