@@ -32,6 +32,7 @@ jobs:
       - run: python BuildTools/Art/validate_worldfive_geometry208.py
       - run: python BuildTools/Art/validate_character_motion209.py
       - run: python BuildTools/Art/validate_worldfive_material_finish210.py
+      - run: python BuildTools/Art/validate_model_quality211.py
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
       - run: python BuildTools/Art/validate_ashbound_final_pair_runtime.py

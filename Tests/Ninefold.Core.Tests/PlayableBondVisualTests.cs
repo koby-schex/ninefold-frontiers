@@ -34,6 +34,8 @@ internal static partial class Program
             PlayableCreaturePrimaryVolume);
         yield return ("Ilyth and Olyra source anatomical relief stays isolated from membranes, contacts and partner",
             PlayableExpandedWorldFiveRelief);
+        yield return ("World Five quality-pass anatomy keeps discernible primary planes and immutable protected pieces",
+            PlayableQuality211);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -247,6 +249,36 @@ internal static partial class Program
             int minimum=kind==R.Bond.LivingVeil?35:150;
             if(changed<minimum || normalChanged<minimum)
                 throw new Exception(kind+" no measurable source geometry sculpt work applied");
+        }
+    }
+
+    private static void PlayableQuality211()
+    {
+        // Explicit non-silhouette comparisons complement mesh-wide
+        // measurements, whose sample density can hide loss of a major plane.
+        var n=Vector3.UnitX;
+        var chest=new Vector3(0f,5.15f,0f);
+        var core=new Vector3(0f,2.72f,0f);
+        var strider=R.Bond.GreatStrider;
+        var veil=R.Bond.LivingVeil;
+        float chestRelief=Vector3.Distance(chest,
+            PlayableBondSculptFinish.RefinePosition(strider,
+                "Ilyth_Torso",chest,n));
+        float coreRelief=Vector3.Distance(core,
+            PlayableBondSculptFinish.RefinePosition(veil,
+                "Olyra_Core",core,n));
+        if(chestRelief<.018f||coreRelief<.020f)
+            throw new Exception("World Five primary tissue planes were lost.");
+        if(chestRelief>.060f||coreRelief>.060f)
+            throw new Exception("World Five anatomical review exceeded safe bounds.");
+        // The partner, field equipment, five Olyra lobes, and Ilyth's foot
+        // contacts must be byte-identical at the same sample locations.
+        foreach(var kind in new[]{strider,veil})
+        foreach(var part in new[]{"Avarin_Torso","VeilHarness_Regulator",
+            "Olyra_Lobe_0","Olyra_Lobe_4","Ilyth_Contact_Fore"})
+        {
+            Equal(chest,PlayableBondSculptFinish.RefinePosition(kind,part,chest,n));
+            Equal(core,PlayableBondSculptFinish.RefinePosition(kind,part,core,n));
         }
     }
 
