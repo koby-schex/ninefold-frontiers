@@ -172,7 +172,7 @@ internal static class Program
             // Same refined source extent as Unity PlayableBondBattleArt:
             // portrait-scale normalization must not crop newly surfaced
             // anatomy, and the offline art comparison must reflect live fit.
-            if(true) // all four source-backed bonds now receive sculpt bounds
+            // All four source-backed bonds now contribute sculpt bounds.
             {
                 foreach(var section in model.Sections)
                 for(int i=0;i<section.Vertices.Count;i++)
@@ -190,7 +190,7 @@ internal static class Program
             Write(dir,name+"-rest",kind,model,shelter,plan,fit,center,min.Y,false,false);
             Write(dir,name+"-motion",kind,model,shelter,plan,fit,center,min.Y,true,false);
             if(shelter!=null)Write(dir,name+"-protective",kind,model,shelter,plan,fit,center,min.Y,false,true);
-            if(true) // all four original-vs-finished comparison views
+            // All four now export original/finished and impact comparisons.
             {
                 // Original/finished paired mesh snapshots make actual sculpt
                 // displacement visibly inspectable, without altering assets.
