@@ -189,7 +189,13 @@ namespace Ninefold.Presentation
             else material.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
             material.DisableKeyword("_ALPHATEST_ON");
             material.renderQueue=(int)(transparent?RenderQueue.Transparent:RenderQueue.Geometry);
-            material.SetShaderPassEnabled("ShadowCaster",false);
+            // Shared physical response keeps this source identical in
+            // Collection and battle without new materials per rendered actor.
+            WorldFiveMaterialFinish210.Bond(material,surface.Name,transparent,
+                bump!=null,finish!=null);
+            // Transparency uses its source alpha, while opaque skinned
+            // sections may cast shadows when the scene's pipeline permits.
+            material.SetShaderPassEnabled("ShadowCaster",!transparent);
             return material;
         }
 
