@@ -120,16 +120,23 @@ namespace Ninefold.Presentation
                 avarinFabric,avarinGear,avarinWake,avarinShadow})
                 if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",.24f);
             var hideTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(17);
+            var runnerHide=WorldFiveBattleOrganics.CreateSurfaceTexture(113);
+            var stalkerHide=WorldFiveBattleOrganics.CreateSurfaceTexture(197);
             var mantleTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(41);
             var equipmentTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(73);
-            organicTextures.Add(hideTexture);organicTextures.Add(mantleTexture);
+            // Five tiny 128px pooled maps, never a texture per actor.
+            // Species-specific neutral grain changes no canonical colors.
+            organicTextures.Add(hideTexture);organicTextures.Add(runnerHide);
+            organicTextures.Add(stalkerHide);organicTextures.Add(mantleTexture);
             organicTextures.Add(equipmentTexture);
-            foreach(var m in new[]{sillrunner,seamstalker,avarinSkin}) m.mainTexture=hideTexture;
+            sillrunner.mainTexture=runnerHide;
+            seamstalker.mainTexture=stalkerHide;
+            avarinSkin.mainTexture=hideTexture;
             avarinMantle.mainTexture=mantleTexture;
             foragerSkin.mainTexture=hideTexture;
             foragerFabric.mainTexture=equipmentTexture;
-            runnerAccent.mainTexture=mantleTexture;
-            stalkerAccent.mainTexture=mantleTexture;
+            runnerAccent.mainTexture=runnerHide;
+            stalkerAccent.mainTexture=stalkerHide;
             // Real differentiated surface normal response for the three new
             // connected battle assets, using the same source body palettes.
             var runnerNormal=FirstEncounterBattleArt.OrganicNormal(false);
@@ -169,6 +176,18 @@ namespace Ninefold.Presentation
             Response(avarinGear,salvageResponse);Response(avarinWake,salvageResponse);
             foreach(var m in new[]{avarinFabric,avarinGear,avarinWake,avarinShadow})
                 m.mainTexture=equipmentTexture;
+            // A single shader-response hierarchy across all six Ashbound
+            // and both wildlife species; no per-enemy material allocation.
+            foreach(var m in new[]{sillrunner,seamstalker,runnerAccent,stalkerAccent})
+                WorldFiveMaterialFinish210.Organic(m,false,false,false,true);
+            foreach(var m in new[]{avarinSkin,foragerSkin})
+                WorldFiveMaterialFinish210.Organic(m,false,false,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinMantle,false,false,true,false);
+            foreach(var m in new[]{avarinFabric,foragerFabric})
+                WorldFiveMaterialFinish210.Organic(m,false,true,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinGear,true,false,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinWake,true,false,false,false);
+            WorldFiveMaterialFinish210.Organic(avarinShadow,false,false,true,false);
             active = Make(new Color(.94f, .85f, .52f)); floor = Make(new Color(.075f, .12f, .17f));
             grid = Make(new Color(.16f, .23f, .29f)); gold = Make(new Color(.9f, .65f, .25f));
             cover = Make(new Color(.26f, .35f, .42f)); trim = Make(new Color(.42f, .52f, .57f));
@@ -193,8 +212,12 @@ namespace Ninefold.Presentation
             battlefieldKey = keyObject.AddComponent<Light>();
             battlefieldKey.type = LightType.Directional;
             battlefieldKey.shadows = LightShadows.None;
-            battlefieldKey.intensity = 1.05f;
-            battlefieldKey.transform.localRotation = Quaternion.Euler(48f,-38f,0f);
+            // A single shared, mobile-safe directional light: keep unit
+            // silhouettes distinguishable on dark World Five battle tiles.
+            // No realtime shadow maps or extra light-per-actor costs.
+            battlefieldKey.color = new Color(.91f,.94f,1f);
+            battlefieldKey.intensity = 1.08f;
+            battlefieldKey.transform.localRotation = Quaternion.Euler(43f,-34f,0f);
             var hitLightObject = new GameObject("Pooled ability impact light");
             hitLightObject.transform.SetParent(world.transform,false);
             impactLight = hitLightObject.AddComponent<Light>();
