@@ -120,16 +120,23 @@ namespace Ninefold.Presentation
                 avarinFabric,avarinGear,avarinWake,avarinShadow})
                 if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",.24f);
             var hideTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(17);
+            var runnerHide=WorldFiveBattleOrganics.CreateSurfaceTexture(113);
+            var stalkerHide=WorldFiveBattleOrganics.CreateSurfaceTexture(197);
             var mantleTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(41);
             var equipmentTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(73);
-            organicTextures.Add(hideTexture);organicTextures.Add(mantleTexture);
+            // Five tiny 128px pooled maps, never a texture per actor.
+            // Species-specific neutral grain changes no canonical colors.
+            organicTextures.Add(hideTexture);organicTextures.Add(runnerHide);
+            organicTextures.Add(stalkerHide);organicTextures.Add(mantleTexture);
             organicTextures.Add(equipmentTexture);
-            foreach(var m in new[]{sillrunner,seamstalker,avarinSkin}) m.mainTexture=hideTexture;
+            sillrunner.mainTexture=runnerHide;
+            seamstalker.mainTexture=stalkerHide;
+            avarinSkin.mainTexture=hideTexture;
             avarinMantle.mainTexture=mantleTexture;
             foragerSkin.mainTexture=hideTexture;
             foragerFabric.mainTexture=equipmentTexture;
-            runnerAccent.mainTexture=mantleTexture;
-            stalkerAccent.mainTexture=mantleTexture;
+            runnerAccent.mainTexture=runnerHide;
+            stalkerAccent.mainTexture=stalkerHide;
             // Real differentiated surface normal response for the three new
             // connected battle assets, using the same source body palettes.
             var runnerNormal=FirstEncounterBattleArt.OrganicNormal(false);
