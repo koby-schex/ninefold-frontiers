@@ -11,7 +11,8 @@ This is a **real mesh geometry pass**, not a UI color swap. The existing connect
 
 ### Enemies
 - All five differentiated post-Forager **Ashbound Avarin** body mesh fields gain role-specific *continuous* surface-plane relief that follows existing anatomical masses. Their helmets/gear, facial landmarks, source bone coordinates, stitched cloth, locomotion/strike motion, and unit identifiers remain intact.
-- The Rift Forager and existing wildlife continue to use their actual previously skinned connected meshes; no unsupported creature anatomy is invented.
+- **Sillrunner** and **Seamstalker** retain their existing six articulated limbs, skull, eyes and tail identities, with distinct shallow continuous trunk-muscle relief in their connected geometry. These changes remain within previously proposed ecology and do not claim locked public canon.
+- The Rift Forager continues to use its existing connected skinned mesh, with no unsupported creature anatomy invented.
 
 ### Source and review checks
 - Original vs sculpted mesh output, attack and impact views are generated for **all four** playable bonds. A new side-by-side `World-Five-Four-Bonds-Geometry-208.png` software render uses the actual source-backed meshes at the established tactical camera angle. The earlier Riftwalker/Tervan render names remain available.
