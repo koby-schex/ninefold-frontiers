@@ -105,7 +105,17 @@ namespace Ninefold.Core.Content
                     // angle. It fades naturally at the crescent's ends.
                     float crest=MathF.Cos(p.X*6.2f+p.Z*2.7f);
                     float mass=.027f*crest*Smooth01(mask);
-                    return mask*(.010f*saddle+.0038f*fiber)+mass;
+                    // Two broad crescent support fields form a continuous
+                    // anatomical transition through existing torso tissue.
+                    // This is not a limb, floor contact, or a new crest.
+                    float medial=MathF.Exp(-(
+                        (p.X-.12f)*(p.X-.12f)*7.5f+
+                        (p.Z+.18f)*(p.Z+.18f)*4.0f));
+                    float lateral=MathF.Exp(-(
+                        (p.X+.20f)*(p.X+.20f)*5.5f+
+                        (p.Z-.12f)*(p.Z-.12f)*3.7f));
+                    float structure=.0075f*(medial-.65f*lateral);
+                    return mask*(.010f*saddle+.0038f*fiber+structure)+mass;
                 }
                 if(Starts(part,"Vaskel_Counterweight"))
                 {
@@ -115,7 +125,14 @@ namespace Ninefold.Core.Content
                     // directional load-bearing flank without adding any
                     // grounding appendage to legless Vaskel.
                     float flank=MathF.Cos(p.Z*10.2f-p.X*2.8f);
+                    // Low-frequency biological volume variation follows the
+                    // source counterweight's existing load path, and fades
+                    // into the original attachment region.
+                    float counterMass=MathF.Exp(-(
+                        (p.X+.10f)*(p.X+.10f)*10f+
+                        (p.Z-.18f)*(p.Z-.18f)*5f));
                     return mask*(.025f*flank+.0095f*MathF.Sin(flow)+
+                        .0055f*counterMass+
                         .003f*MathF.Sin(p.Z*16f+p.Y*5.9f));
                 }
                 return 0f;
@@ -134,8 +151,12 @@ namespace Ninefold.Core.Content
                     // legible at battle camera scale than microtexture alone.
                     float support=MathF.Cos(p.X*3.5f)*(.6f+
                         .4f*MathF.Cos(p.Z*1.65f));
+                    // Four distributed shoulder-to-body load regions on the
+                    // existing elongated torso, not new plates or limbs.
+                    float load=MathF.Cos(p.Z*2.3f)*
+                        MathF.Exp(-p.X*p.X*1.6f);
                     return mask*(.029f*support+.011f*strata+
-                        .003f*fibers);
+                        .007f*load+.003f*fibers);
                 }
                 if(Starts(part,"Tervan_Limb_"))
                 {
@@ -147,8 +168,12 @@ namespace Ninefold.Core.Content
                     // feet/hip attachment: thicker central support bundles,
                     // rather than eight disconnected cylinders.
                     float muscle=MathF.Cos(p.Y*4.2f+p.Z*.7f);
+                    // Limb-load bulge follows mid-shaft, vanishing completely
+                    // at the protected shoulder joint and the contact foot.
+                    float mid=MathF.Exp(-(
+                        (p.Y-.78f)*(p.Y-.78f)*7f));
                     return mask*(.026f*muscle+.008f*MathF.Sin(longitudinal)+
-                        .0025f*MathF.Sin(p.X*12f+p.Z*7.8f));
+                        .007f*mid+.0025f*MathF.Sin(p.X*12f+p.Z*7.8f));
                 }
                 if(Starts(part,"Tervan_SupportRidge_"))
                 {
