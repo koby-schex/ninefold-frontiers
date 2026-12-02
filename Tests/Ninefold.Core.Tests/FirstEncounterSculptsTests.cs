@@ -26,6 +26,8 @@ internal static partial class Program
             RosterBodyAndCloth);
         yield return ("Five Ashbound distal joint motion profiles use bounded differential gait, attack, recoil and defeat",
             RosterMotion);
+        yield return ("Six Ashbound quiet poses have unique bounded behavior and exact neutral rest",
+            RosterQuietMotion);
         yield return ("Six Ashbound body fields preserve distinct bounded source anatomy, face clearance and motion bones",
             RosterSurfacePlanes);
     }
@@ -170,6 +172,29 @@ internal static partial class Program
         if(S.TorsoWidth(S.Enemy.AnchorWrecker)<=S.TorsoWidth(S.Enemy.PartedStriker)||
             S.TorsoWidth(S.Enemy.AfterechoSeer)>=S.TorsoWidth(S.Enemy.RiftForager))
             throw new Exception("Distinct torso profile lost.");
+    }
+
+    private static void RosterQuietMotion()
+    {
+        var poses=new HashSet<string>(StringComparer.Ordinal);
+        for(int role=0;role<6;role++)
+        {
+            var neutral=AshboundRosterMotion.Rest(role,0f);
+            Equal(0f,neutral.TorsoPitch);Equal(0f,neutral.HeadYaw);
+            Equal(0f,neutral.LeftArmPitch);Equal(0f,neutral.RightArmPitch);
+            var moving=AshboundRosterMotion.Rest(role,1.1f);
+            if(Math.Abs(moving.TorsoPitch)>3f||Math.Abs(moving.HeadYaw)>4f ||
+               Math.Abs(moving.LeftArmPitch)>4f||Math.Abs(moving.RightArmPitch)>4f)
+                throw new Exception("Unbounded Ashbound idle deformation");
+            if(!poses.Add(moving.TorsoPitch.ToString("R")+":"+
+                          moving.HeadYaw.ToString("R")+":"+
+                          moving.LeftArmPitch.ToString("R")))
+                throw new Exception("Cloned Ashbound idle profile");
+        }
+        bool rejected=false;
+        try{AshboundRosterMotion.Rest(6,1f);}
+        catch(ArgumentOutOfRangeException){rejected=true;}
+        Equal(true,rejected);
     }
 
     private static void RosterMotion()
