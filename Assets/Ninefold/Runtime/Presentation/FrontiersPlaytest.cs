@@ -33,6 +33,7 @@ namespace Ninefold.Presentation
         private long announcedActivation;
         private float turnCueUntil;
         private PlaytestBattlefield field;
+        private WorldFiveRosterPreviewSource rosterStudio;
         private VisualElement root, safe, content, surface, controls, heading, homeBackdrop, battleRadar;
         private Label notice;
         private ScrollView menuScroll;
@@ -182,6 +183,14 @@ namespace Ninefold.Presentation
                 var battleModels = BattleVisualCatalog != null ? BattleVisualCatalog :
                     Resources.Load<FrontiersBattleVisualCatalog>("Battle/BattleUnitVisuals");
                 field = new PlaytestBattlefield(transform, BattlefieldCamera, FixtureMaterial,battleModels);
+                // Populate the existing Collection preview bridge with the same
+                // source meshes/materials used by World Five battles. Respect
+                // a separately supplied production preview provider.
+                if (FrontiersPreviewRegistry.Source == null)
+                {
+                    rosterStudio = new WorldFiveRosterPreviewSource(FixtureMaterial);
+                    FrontiersPreviewRegistry.Source = rosterStudio;
+                }
                 OpenProfile();
                 Refresh();
             });
@@ -2422,6 +2431,13 @@ namespace Ninefold.Presentation
                 id=="fixture-mixed"?"Quick combat":
                 id=="fixture-finale"?"Campaign finale":"Faction B: stabilization";
         }
-        private void OnDestroy() { if (playback != null) StopCoroutine(playback); field?.Dispose(); if (settingsGearTexture != null) Destroy(settingsGearTexture); }
+        private void OnDestroy() { if (playback != null) StopCoroutine(playback); field?.Dispose();
+            if (rosterStudio != null)
+            {
+                if (ReferenceEquals(FrontiersPreviewRegistry.Source, rosterStudio))
+                    FrontiersPreviewRegistry.Source = null;
+                rosterStudio.Dispose();
+            }
+            if (settingsGearTexture != null) Destroy(settingsGearTexture); }
     }
 }
