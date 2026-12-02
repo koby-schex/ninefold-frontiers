@@ -38,10 +38,19 @@ namespace Ninefold.Presentation
                     uint n=(uint)(x*374761393+y*668265263+seed*1013904223);
                     n=(n^(n>>13))*1274126177;
                     float fine=((n&65535)/65535f-.5f);
-                    float band=Mathf.Sin(x*.23f+y*.035f+seed*.71f);
-                    float broad=Mathf.Sin(x*.064f-y*.089f+seed*1.7f);
-                    float tone=Mathf.Clamp(.84f+fine*.095f+band*.045f+broad*.045f,.67f,.99f);
-                    pixels[y*size+x]=new Color(tone,tone*.99f,tone*.96f,1);
+                    // Four bounded spatial frequencies instead of an even
+                    // speckle field: subtle broad strain, directional fibres,
+                    // small material pores and tightly contained edge wear.
+                    // Only neutral luminance changes; no novel pigmentation,
+                    // markings or faction canon is generated.
+                    float broad=Mathf.Sin(x*.053f-y*.067f+seed*.73f);
+                    float grain=Mathf.Sin(x*.19f+y*.041f+
+                        1.6f*Mathf.Sin(y*.061f+seed*.34f));
+                    float pores=Mathf.Sin(x*.89f-y*.77f+seed*.21f)*
+                        Mathf.Sin(y*.65f+x*.12f);
+                    float tone=Mathf.Clamp(.85f+.075f*broad+.055f*grain+
+                        .023f*pores+.063f*fine,.66f,.98f);
+                    pixels[y*size+x]=new Color(tone,tone*.992f,tone*.978f,1);
                 }
             }
             texture.SetPixels(pixels);
