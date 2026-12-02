@@ -136,6 +136,18 @@ def main():
         sculpt_comparison.paste(frame(finished,35,58,390,600,4.7,
             kind+" / SCULPT FINISH"),(390,row*600))
     sculpt_comparison.save(args.output/"Vaskel-Tervan-Source-Sculpt-Comparison.png")
+    # Exact authored source geometry vs newly sculpt-finished shared runtime
+    # for all four bonded slots; preserves the earlier focused studies.
+    full_comparison=Image.new("RGB",(2*390,4*600),(25,30,39))
+    for row,kind in enumerate(MODELS):
+        pal=palette(args.source,kind)
+        original=load(args.output/(kind+"-original.obj"),pal)
+        finished=load(args.output/(kind+"-rest.obj"),pal)
+        full_comparison.paste(frame(original,35,58,390,600,4.7,
+            kind+" / SOURCE"),(0,row*600))
+        full_comparison.paste(frame(finished,35,58,390,600,4.7,
+            kind+" / REFINED"),(390,row*600))
+    full_comparison.save(args.output/"World-Five-Four-Bonds-Geometry-208.png")
     sheet.save(args.output/"Playable-Bond-Roster-Detail.png")
     tactical.save(args.output/"Playable-Bond-Roster-Tactical.png")
     print((args.output/"playable-bond-metrics.json").read_text())
