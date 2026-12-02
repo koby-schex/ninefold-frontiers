@@ -31,6 +31,7 @@ for archetype in ("PartedStriker","SeamCastigator","AnchorWrecker",
                   "AfterechoSeer","CampWitness"):
     assert "Enemy."+archetype in source
 assert "return field+detail;" in source
+assert "return d+trunk*" in source and "float ribs=s?" in source
 assert "RosterSurfacePlanes" in enemytests
 assert "face clearance" in enemytests
 # Restrict scope to purely visual Core maths and renderer, never gameplay state.
