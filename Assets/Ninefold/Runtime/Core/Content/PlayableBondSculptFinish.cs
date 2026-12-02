@@ -35,6 +35,48 @@ namespace Ninefold.Core.Content
 
         private static float Height(PlayableBondRig.Bond kind,string part,Vector3 p)
         {
+            if(kind==PlayableBondRig.Bond.GreatStrider)
+            {
+                // Ilyth's existing four-legged torso, neck and limb tissues.
+                // This is anatomical relief, NOT a new horn, crest, organ,
+                // branded insignia or alteration of the paired Avarin.
+                if(Starts(part,"Ilyth_Torso"))
+                {
+                    float along=Taper(p.Z,-1.03f,1.08f,.35f);
+                    float section=Taper(p.Y,4.88f,5.42f,.12f);
+                    float taper=along*section;
+                    float thorax=MathF.Cos(p.Z*3.4f)*MathF.Cos(p.X*5.1f);
+                    float fine=MathF.Sin(p.Z*12.2f+p.X*7.4f);
+                    return taper*(.019f*thorax+.003f*fine);
+                }
+                if(Starts(part,"Ilyth_ShortNeck"))
+                {
+                    float mask=Taper(p.Z,.48f,1.31f,.16f);
+                    return mask*(.012f*MathF.Cos(p.Y*9.4f+p.X*5.2f)+
+                        .002f*MathF.Sin(p.Z*21f));
+                }
+                if(Starts(part,"Ilyth_Limb_"))
+                {
+                    float mask=Taper(p.Y,.34f,5.03f,.58f);
+                    float support=MathF.Cos(p.Y*3.6f+p.Z*1.1f);
+                    return mask*(.014f*support+.0028f*MathF.Sin(p.Y*12f+p.Z*6f));
+                }
+                return 0f;
+            }
+            if(kind==PlayableBondRig.Bond.LivingVeil)
+            {
+                // Olyra's existing central body receives soft tissue relief.
+                // Five homologous translucent lobes remain source-identical,
+                // including the protective blend-shape correspondence.
+                if(Starts(part,"Olyra_Core"))
+                {
+                    float mask=Taper(p.Y,2.44f,3.00f,.095f);
+                    float crown=MathF.Cos(5f*MathF.Atan2(p.X,p.Z));
+                    float breath=MathF.Cos(p.Z*5.7f+p.X*3.3f);
+                    return mask*(.016f*crown+.006f*breath);
+                }
+                return 0f;
+            }
             if(kind==PlayableBondRig.Bond.Riftwalker)
             {
                 if(Starts(part,"Vaskel_CrescentTorso"))
