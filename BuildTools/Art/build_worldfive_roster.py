@@ -9,6 +9,7 @@ from build_great_strider import Mesh, MATERIALS, FINISH, ROOT
 from build_living_veil import make_model as veil_model
 from strider_materials import attach_uvs, tiles, png_albedo
 from worldfive_surfaces import values as surface_values,write_details,LOCAL
+from worldfive_source_sculpt import rewrite_obj
 
 COLORS={**MATERIALS,'tervan_hide':(.19,.17,.16),'tervan_joint':(.075,.07,.08),
         'vaskel_tissue':(.09,.055,.11),'vaskel_flexure':(.058,.036,.073),'anchor_channel':(.38,.30,.48)}
@@ -59,7 +60,7 @@ def write(name,folder):
         for k,f in enumerate(p['faces']):
             lines.append('f '+' '.join(str(i+offset)+('/'+str(p['uv_faces'][k][j]+uvoffset) if uvs else '') for j,i in enumerate(f)))
         offset+=len(p['vertices']);uvoffset+=len(uvs)
-    (folder/(name+'.obj')).write_text('\n'.join(lines)+'\n')
+    (folder/(name+'.obj')).write_text(rewrite_obj('\n'.join(lines)+'\n',name))
     used=sorted({p['material'] for p in m.parts})
     textures=folder/'Textures';textures.mkdir(exist_ok=True)
     for n in used:
