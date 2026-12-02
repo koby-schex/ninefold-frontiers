@@ -30,6 +30,44 @@ internal static partial class Program
             RosterQuietMotion);
         yield return ("Six Ashbound body fields preserve distinct bounded source anatomy, face clearance and motion bones",
             RosterSurfacePlanes);
+        yield return ("All eight World Five enemies and wildlife have measurable native model bounds and material coverage",
+            NativeQualityAudit211);
+    }
+
+    private static void NativeQualityAudit211()
+    {
+        foreach(S.Enemy kind in Enum.GetValues(typeof(S.Enemy)))
+        {
+            var mesh=S.Tactical(kind);
+            float minX=float.PositiveInfinity,minY=float.PositiveInfinity,
+                minZ=float.PositiveInfinity;
+            float maxX=float.NegativeInfinity,maxY=float.NegativeInfinity,
+                maxZ=float.NegativeInfinity;
+            foreach(var p in mesh.Vertices)
+            {
+                minX=Math.Min(minX,p[0]);maxX=Math.Max(maxX,p[0]);
+                minY=Math.Min(minY,p[1]);maxY=Math.Max(maxY,p[1]);
+                minZ=Math.Min(minZ,p[2]);maxZ=Math.Max(maxZ,p[2]);
+            }
+            float width=maxX-minX,height=maxY-minY,depth=maxZ-minZ;
+            if(width<.35f||height<.55f||depth<.40f||
+                width>2f||height>2.7f||depth>3.2f)
+                throw new Exception(kind+" degenerate or overflowing model silhouette");
+            if(mesh.Indices.Length<3||
+                mesh.Indices.Any(material=>material.Count<9))
+                throw new Exception(kind+" missing actual source material regions");
+            Console.WriteLine("INFO WorldFive audit211 "+kind+
+                " width="+width.ToString("F3")+
+                " height="+height.ToString("F3")+
+                " depth="+depth.ToString("F3")+
+                " triangles="+mesh.TriangleCount+
+                " bones="+S.BoneCount(kind));
+        }
+        // Do not conflate the two distinct wildlife source forms.
+        float stalker=S.Field(S.Enemy.Seamstalker,.10f,.12f,.30f);
+        float runner=S.Field(S.Enemy.Sillrunner,.10f,.12f,.30f);
+        if(Math.Abs(stalker-runner)<.01f)
+            throw new Exception("World Five wildlife anatomy collapsed into one shape");
     }
 
     private static void RosterSurfacePlanes()
