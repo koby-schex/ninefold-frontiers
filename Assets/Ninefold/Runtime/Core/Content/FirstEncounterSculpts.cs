@@ -168,7 +168,19 @@ namespace Ninefold.Core.Content
                     d=Union(d,Ellipsoid(x,y,z,0,.252f,.21f-ridge*.205f,
                         .285f-ridge*.028f,.072f,.094f),.027f);
             }
-            return d;
+            // Two ecology-specific source-body tissue responses. These
+            // are shallow continuous pressure planes on the existing trunk,
+            // not an extra crest/leg/foot, and vanish at the extremities.
+            // The same SDF emits Unity's connected skinned mesh and the
+            // independent full-source review.
+            float trunk=(float)Math.Exp(-(
+                x*x/(s?.12f:.20f)+
+                (y-(s?.15f:.025f))*(y-(s?.15f:.025f))/.080f+
+                (z+.10f)*(z+.10f)/.29f));
+            float ribs=s?(float)Math.Cos(z*17f+x*5f):
+                (float)Math.Cos(z*12.5f-x*3f);
+            float lateral=(float)Math.Sin(Math.Abs(x)*(s?7f:5f));
+            return d+trunk*(s?.009f:.012f)*(.70f*ribs+.30f*lateral);
         }
 
         // Forager: rest shape matched to the authored IN-BATTLE gear
