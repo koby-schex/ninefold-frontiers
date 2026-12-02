@@ -60,13 +60,39 @@ namespace Ninefold.Presentation
             lightObject.layer = PreviewLayer;
             keyLight = lightObject.AddComponent<Light>();
             keyLight.type = LightType.Directional;
-            keyLight.color = new Color(.91f, .92f, 1f);
-            keyLight.intensity = 1.35f;
+            keyLight.color = new Color(.94f, .94f, 1f);
+            keyLight.intensity = 1.18f;
             keyLight.cullingMask = 1 << PreviewLayer;
             keyLight.shadows = LightShadows.None;
             lightObject.transform.localRotation = Quaternion.Euler(36f, -38f, 0f);
+            // Isolated, shadow-free studio fill and rim: the same authored
+            // source materials gain readable tissue depth without raising
+            // the battlefield light budget. All three lights stay on the
+            // dedicated Collection preview layer, inside the pooled studio.
+            StudioLight("Roster studio warm fill",
+                new Color(1f, .86f, .75f), .42f,
+                new Vector3(22f, 133f, 0f));
+            StudioLight("Roster studio cool silhouette rim",
+                new Color(.64f, .78f, 1f), .72f,
+                new Vector3(58f, -159f, 0f));
             camera.transform.localPosition = new Vector3(3.3f, 1.8f, 5.4f);
             camera.transform.LookAt(stage.transform.TransformPoint(Vector3.zero));
+        }
+
+        private Light StudioLight(string label,Color color,float intensity,
+            Vector3 rotation)
+        {
+            var node=new GameObject(label);
+            node.transform.SetParent(stage.transform,false);
+            node.layer=PreviewLayer;
+            var light=node.AddComponent<Light>();
+            light.type=LightType.Directional;
+            light.color=color;
+            light.intensity=intensity;
+            light.cullingMask=1<<PreviewLayer;
+            light.shadows=LightShadows.None;
+            node.transform.localRotation=Quaternion.Euler(rotation);
+            return light;
         }
 
         private static void SetLayer(Transform node)
