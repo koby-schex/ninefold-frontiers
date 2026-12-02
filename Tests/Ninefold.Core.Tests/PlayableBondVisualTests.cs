@@ -22,6 +22,8 @@ internal static partial class Program
             PlayableShelterMorph);
         yield return ("All four source-weighted rigs have bounded rest, movement, impact and defeat poses and tactical bounds",
             PlayableRigPoses);
+        yield return ("Ilyth and Olyra have independent bounded living motion without rigging new contacts or lobes",
+            PlayableLivingMotion);
         yield return ("Legless Riftwalker glide and Burdenbeast's independent eight-foot support are source-weighted",
             PlayableCreatureMotionProfiles);
         yield return ("Live Vaskel and Tervan sculpt finishing adds bounded real vertex relief without changing canon parts",
@@ -340,6 +342,32 @@ internal static partial class Program
         foreach(var kind in new[]{rift,burden})
             Equal(innerLimb,PlayableBondSculptFinish.RefinePosition(
                 kind,"Avarin_Torso",innerLimb,n));
+    }
+
+    private static void PlayableLivingMotion()
+    {
+        var strider=R.Build(R.Bond.GreatStrider,BondModels[(int)R.Bond.GreatStrider].Value);
+        var veil=R.Build(R.Bond.LivingVeil,BondModels[(int)R.Bond.LivingVeil].Value);
+        var weight=R.Pose(strider,R.Body,.17f,1f,.75f,.15f,0f,.3f);
+        var sail=R.Pose(strider,R.Mantle,.17f,1f,.35f,0f,0f,.3f);
+        var floating=R.Pose(veil,R.Body,.17f,1f,.35f,.25f,0f,.6f);
+        if(weight.Euler.LengthSquared()<.0001f||
+            sail.Euler.LengthSquared()<.0001f ||
+            floating.Translation.LengthSquared()<.0001f)
+            throw new Exception("Creature-specific body/hover/sail motion was lost.");
+        // Every visual offset must disappear in the neutral rest pose;
+        // model position, footprint and combat outcomes remain Core-owned.
+        foreach(var plan in new[]{strider,veil})
+        foreach(var joint in new[]{R.Body,R.Mantle,R.Head})
+        {
+            var rest=R.Pose(plan,joint,0,0,0,0,0,0);
+            Equal(Vector3.Zero,rest.Translation);
+            Equal(Vector3.Zero,rest.Euler);
+        }
+        Equal(4,R.Limbs(R.Bond.GreatStrider));
+        Equal(0,R.Limbs(R.Bond.LivingVeil));
+        Equal(0,R.Limbs(R.Bond.Riftwalker));
+        Equal(8,R.Limbs(R.Bond.Burdenbeast));
     }
 
     private static void PlayableRigPoses()
