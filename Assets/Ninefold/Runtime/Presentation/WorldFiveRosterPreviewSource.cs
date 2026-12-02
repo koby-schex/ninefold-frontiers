@@ -124,8 +124,6 @@ namespace Ninefold.Presentation
             if (string.IsNullOrEmpty(inspectedUnitId) ||
                 !views.TryGetValue(inspectedUnitId, out var view)) return;
             if (unscaledTime - view.LastRenderedAt < 1f / 12f) return;
-            float cycle = Mathf.Repeat(unscaledTime * .23f, 1f);
-            float idle = Mathf.Sin(cycle * Mathf.PI * 2f);
             // Each creature has its own motion cycle. Olyra's resting
             // membranes are kept in the existing resting shape; her shelter
             // geometry is never triggered by a passive roster preview.
