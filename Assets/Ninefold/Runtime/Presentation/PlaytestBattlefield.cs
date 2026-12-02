@@ -1090,23 +1090,24 @@ namespace Ninefold.Presentation
                         {
                             // Asymmetrical breathing and searching on actual
                             // attached anatomy, never on combat's root actor.
+                            var quiet=AshboundRosterMotion.Rest(
+                                pair.Value.AshboundKind,phase);
                             pair.Value.OrganicCore.localRotation=Quaternion.Euler(
-                                .8f*Mathf.Sin(phase*.67f),
-                                .8f*Mathf.Sin(phase*.59f),0);
+                                quiet.TorsoPitch,.8f*Mathf.Sin(phase*.59f),0);
                             float uneasy=pair.Value.AshboundKind==4
                                 ? .9f*Mathf.Sin(phase*3.8f)*Mathf.Sin(phase*.31f)
                                 : 0f;
                             float surveying=pair.Value.AshboundKind==5 ? 3f : 2f;
                             pair.Value.OrganicHead.localRotation=Quaternion.Euler(
                                 1.5f*Mathf.Sin(phase*.86f)+uneasy,
-                                surveying*Mathf.Sin(phase*.58f),
+                                surveying*Mathf.Sin(phase*.58f)+quiet.HeadYaw,
                                 1.2f*Mathf.Sin(phase*.69f)+uneasy*.6f);
                             if(pair.Value.OrganicArmLeft!=null)
                                 pair.Value.OrganicArmLeft.localRotation=Quaternion.Euler(
-                                    1.3f*Mathf.Sin(phase*.74f),0,0);
+                                    1.3f*Mathf.Sin(phase*.74f)+quiet.LeftArmPitch,0,0);
                             if(pair.Value.OrganicArmRight!=null)
                                 pair.Value.OrganicArmRight.localRotation=Quaternion.Euler(
-                                    -1.1f*Mathf.Sin(phase*.79f),0,0);
+                                    -1.1f*Mathf.Sin(phase*.79f)+quiet.RightArmPitch,0,0);
                         }
                         foreach(Transform child in pair.Value.OrganicHead)
                         {
