@@ -20,8 +20,16 @@ assert 'return 0f;' in finish and "private static float Taper(" in finish
 for term in ("RefinePosition","RefineNormal"):
     assert "SculptFinish."+term in unity
     assert "SculptFinish."+term in export
-assert 'Olyra_Lobe_0' in tests and 'Olyra_Lobe_4' in tests
-assert 'Avarin_Head' in tests and 'VeilHarness_Regulator' in tests
+# The actual C# tests count the five named Olyra lobes from the packed
+# source mesh instead of relying on hard-coded example labels. The sculpt
+# isolates Olyra_Core, while the correspondence test protects the alternate
+# shelter form and the paired Avarin source.
+assert 'Count(s=>s.StartsWith("Olyra_Lobe_",StringComparison.Ordinal))' in tests, (
+    "C# tests must assert all five original Olyra membranes")
+assert 'S.ValidateCorrespondence(rest,shelter);' in tests, (
+    "Olyra protective source correspondence must remain tested")
+assert 'part=="Olyra_Core"' in export, (
+    "Export may sculpt only Olyra's existing core, not her membranes")
 assert "PlayableExpandedWorldFiveRelief" in tests
 assert "Sculpt spilled into independent partner/gear" in tests
 assert 'name+"-original"' in export
