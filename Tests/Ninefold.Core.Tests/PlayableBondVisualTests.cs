@@ -258,7 +258,7 @@ internal static partial class Program
     {
         var n=Vector3.UnitX;
         var crescent=new Vector3(.16f,1.12f,-.24f);
-        var counterweight=new Vector3(-.10f,.80f,.18f);
+        var counterweight=new Vector3(-.10f,.80f,0f);
         var body=new Vector3(0f,1.25f,0f);
         float vortex=Vector3.Distance(crescent,
             PlayableBondSculptFinish.RefinePosition(R.Bond.Riftwalker,
