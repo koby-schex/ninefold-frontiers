@@ -48,9 +48,15 @@ namespace Ninefold.Presentation
                 Bones[1].localRotation=Quaternion.Euler(
                     -thrust*(stalker?24f:10f)+brace*(stalker?-8f:-5f)+breath,
                     idle?Mathf.Sin(phase*.6f)*(stalker?4f:2f):0f,0);
+                // Head, mantle and tail do not follow the same phase.
+                // A stalker's long balancing tail reacts more sharply to
+                // its forelimb strike; a Sillrunner's fan lags behind gait.
+                float balance=moving?Mathf.Sin(elapsed-(stalker?.38f:.75f)):0f;
                 Bones[2].localRotation=Quaternion.Euler(
-                    thrust*4f,moving?Mathf.Sin(elapsed)*12f:breath*4f+
-                    brace*(stalker?3f:2f),0);
+                    thrust*(stalker?6f:3f)+balance*(stalker?3f:1.8f),
+                    moving?balance*(stalker?15f:9f):breath*4f+
+                    brace*(stalker?3f:2f),
+                    hitlessCounterturn(thrust,stalker));
                 // Alternating tripods: left front/rear and right middle,
                 // then right front/rear and left middle. Two-joint legs
                 // deform the continuous actual mesh, rather than moving
@@ -71,6 +77,11 @@ namespace Ninefold.Presentation
                 }
             }
         }
+
+        // This is a visual-only, symmetrical counterturn; the actual body
+        // and gameplay source poses remain unchanged.
+        private static float hitlessCounterturn(float strike,bool stalker)=>
+            strike*(stalker?-2.8f:1.5f);
 
         internal static WildlifeRig BuildWildlife(GameObject root,bool stalker,
             Material body,Material accent,Material dark,List<Mesh> owned)

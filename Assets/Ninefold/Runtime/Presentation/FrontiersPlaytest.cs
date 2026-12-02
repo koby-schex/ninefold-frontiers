@@ -199,6 +199,11 @@ namespace Ninefold.Presentation
         private void Update()
         {
             SampleDiagnostics();
+            // Animate only the visible Collection inspection source; battle
+            // and gameplay models never pay for an offscreen studio redraw.
+            if (page == Page.Collection && rosterStudio != null &&
+                !string.IsNullOrEmpty(inspectedUnit))
+                rosterStudio.Tick(inspectedUnit, Time.unscaledTime);
             if (root == null || root.panel == null) return;
             var r = Screen.safeArea;
             var tl = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(r.xMin, Screen.height - r.yMax));

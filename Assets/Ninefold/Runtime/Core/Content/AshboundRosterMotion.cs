@@ -14,6 +14,31 @@ namespace Ninefold.Core.Content
             internal Pose(float a,float b,float c,float d,float e,float f)
             { LeftElbow=a;RightElbow=b;LeftKnee=c;RightKnee=d;LeftTwist=e;RightTwist=f; }
         }
+        public readonly struct QuietPose
+        {
+            public readonly float TorsoPitch,HeadYaw,LeftArmPitch,RightArmPitch;
+            internal QuietPose(float torso,float head,float left,float right)
+            {TorsoPitch=torso;HeadYaw=head;LeftArmPitch=left;RightArmPitch=right;}
+        }
+        /// <summary>
+        /// Distinct quiet physical behavior for each of the six Ashbound
+        /// assignments. No command, ability, status or targeting is implied.
+        /// The neutral phase returns to exactly the original rest pose.
+        /// </summary>
+        public static QuietPose Rest(int role,float phase)
+        {
+            if(role<0||role>5)throw new ArgumentOutOfRangeException(nameof(role));
+            if(!float.IsFinite(phase))throw new ArgumentOutOfRangeException(nameof(phase));
+            float beat=MathF.Sin(phase);
+            float search=MathF.Sin(phase*(role==4?1.95f:role==5?.74f:1.15f));
+            float bias=role switch {0=>.95f,1=>1.3f,2=>1.15f,
+                3=>.65f,4=>1.55f,_=>.72f};
+            float side=role==5?-1f:1f;
+            return new QuietPose(beat*bias,
+                search*(role==4?3.0f:role==5?2.5f:1.25f),
+                beat*(role==5?2.5f:1.15f)*side,
+                -beat*(role==2?2.25f:role==3?.65f:1.15f));
+        }
         private static float Unit(float n)=>Math.Max(0f,Math.Min(1f,n));
         public static Pose Sample(int role,float gait,float attack,float hit,float defeat)
         {
