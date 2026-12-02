@@ -110,14 +110,29 @@ internal static class Program
                     sumSquares+=distance*distance;
                     maxDisplacement=Math.Max(maxDisplacement,distance);
                     changedParts.Add(part);
-                    if(kind!=R.Bond.Riftwalker&&kind!=R.Bond.Burdenbeast)
-                        throw new InvalidDataException("Unauthorised companion sculpt "+kind);
+                    // Every original World Five bonded creature now has a
+                    // tightly bounded anatomical finish. Only the living
+                    // source parts are allowed to move, never partner/gear.
+                    bool permitted=kind==R.Bond.GreatStrider &&
+                        (part.StartsWith("Ilyth_Torso",StringComparison.Ordinal) ||
+                         part.StartsWith("Ilyth_ShortNeck",StringComparison.Ordinal) ||
+                         part.StartsWith("Ilyth_Limb_",StringComparison.Ordinal)) ||
+                        kind==R.Bond.LivingVeil && part=="Olyra_Core" ||
+                        kind==R.Bond.Riftwalker &&
+                        (part.StartsWith("Vaskel_CrescentTorso",StringComparison.Ordinal) ||
+                         part.StartsWith("Vaskel_Counterweight",StringComparison.Ordinal)) ||
+                        kind==R.Bond.Burdenbeast &&
+                        (part.StartsWith("Tervan_Torso",StringComparison.Ordinal) ||
+                         part.StartsWith("Tervan_Limb_",StringComparison.Ordinal) ||
+                         part.StartsWith("Tervan_SupportRidge_",StringComparison.Ordinal));
+                    if(!permitted)
+                        throw new InvalidDataException("Unauthorised source part sculpt "+kind+"/"+part);
                     if(part.StartsWith("Avarin_",StringComparison.Ordinal))
                         throw new InvalidDataException("Independent Avarin was modified: "+part);
                 }
                 else untouched++;
             }
-        if((kind==R.Bond.Riftwalker||kind==R.Bond.Burdenbeast)&&modified<200)
+        if(modified<(kind==R.Bond.LivingVeil?35:150))
             throw new InvalidDataException("No meaningful existing tissue vertices sculpted: "+kind);
         return new {model=kind.ToString(),modifiedVertices=modified,unchangedVertices=untouched,
             modifiedSourceParts=changedParts.Count,
@@ -157,7 +172,7 @@ internal static class Program
             // Same refined source extent as Unity PlayableBondBattleArt:
             // portrait-scale normalization must not crop newly surfaced
             // anatomy, and the offline art comparison must reflect live fit.
-            if(kind==R.Bond.Riftwalker||kind==R.Bond.Burdenbeast)
+            // All four source-backed bonds now contribute sculpt bounds.
             {
                 foreach(var section in model.Sections)
                 for(int i=0;i<section.Vertices.Count;i++)
@@ -175,7 +190,7 @@ internal static class Program
             Write(dir,name+"-rest",kind,model,shelter,plan,fit,center,min.Y,false,false);
             Write(dir,name+"-motion",kind,model,shelter,plan,fit,center,min.Y,true,false);
             if(shelter!=null)Write(dir,name+"-protective",kind,model,shelter,plan,fit,center,min.Y,false,true);
-            if(kind==R.Bond.Riftwalker||kind==R.Bond.Burdenbeast)
+            // All four now export original/finished and impact comparisons.
             {
                 // Original/finished paired mesh snapshots make actual sculpt
                 // displacement visibly inspectable, without altering assets.

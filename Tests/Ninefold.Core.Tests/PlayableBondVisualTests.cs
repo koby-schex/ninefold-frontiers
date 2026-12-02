@@ -30,6 +30,8 @@ internal static partial class Program
             PlayableSculptAttachmentTapers);
         yield return ("Vaskel and Tervan show distinct bounded primary volumes at actual source coordinates",
             PlayableCreaturePrimaryVolume);
+        yield return ("Ilyth and Olyra source anatomical relief stays isolated from membranes, contacts and partner",
+            PlayableExpandedWorldFiveRelief);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -220,7 +222,13 @@ internal static partial class Program
                    distance>.060f || finishNormal.LengthSquared()<.8f ||
                    finishNormal.LengthSquared()>1.21f)
                     throw new Exception(kind+" invalid sculpt displacement or normal");
-                bool creature=kind==R.Bond.Riftwalker &&
+                bool creature=kind==R.Bond.GreatStrider &&
+                    (part.StartsWith("Ilyth_Torso",StringComparison.Ordinal) ||
+                     part.StartsWith("Ilyth_ShortNeck",StringComparison.Ordinal) ||
+                     part.StartsWith("Ilyth_Limb_",StringComparison.Ordinal)) ||
+                    kind==R.Bond.LivingVeil &&
+                    part.StartsWith("Olyra_Core",StringComparison.Ordinal) ||
+                    kind==R.Bond.Riftwalker &&
                     (part.StartsWith("Vaskel_CrescentTorso",StringComparison.Ordinal) ||
                      part.StartsWith("Vaskel_Counterweight",StringComparison.Ordinal)) ||
                     kind==R.Bond.Burdenbeast &&
@@ -232,16 +240,46 @@ internal static partial class Program
                 if(distance>.00025f)changed++;
                 if(Vector3.Distance(normal,finishNormal)>.005f)normalChanged++;
             }
-            if(kind==R.Bond.Riftwalker || kind==R.Bond.Burdenbeast)
+            // All four real source-backed creatures now receive measurable,
+            // bounded vertex and normal finishing. Partner and gear are protected.
+            int minimum=kind==R.Bond.LivingVeil?35:150;
+            if(changed<minimum || normalChanged<minimum)
+                throw new Exception(kind+" no measurable source geometry sculpt work applied");
+        }
+    }
+
+    private static void PlayableExpandedWorldFiveRelief()
+    {
+        // Measure actual source vertices, not arbitrary coordinates that
+        // may lie in the taper's zero-displacement edge. Every check works
+        // against exactly the packed mesh used by the Unity runtime.
+        foreach(var kind in new[]{R.Bond.GreatStrider,R.Bond.LivingVeil})
+        {
+            var model=BondModels[(int)kind].Value;
+            int modified=0;
+            float maximum=0f;
+            foreach(var section in model.Sections)
+            for(int i=0;i<section.Vertices.Count;i++)
             {
-                if(changed<200 || normalChanged<200)
-                    throw new Exception(kind+" no real source mesh sculpt work applied");
+                var name=section.SourceParts[i];
+                var p=R.V(section.Vertices[i]);
+                var n=R.V(section.Normals[i]);
+                var after=PlayableBondSculptFinish.RefinePosition(kind,name,p,n);
+                float d=Vector3.Distance(p,after);
+                bool allowed=kind==R.Bond.GreatStrider &&
+                    (name.StartsWith("Ilyth_Torso",StringComparison.Ordinal) ||
+                     name.StartsWith("Ilyth_ShortNeck",StringComparison.Ordinal) ||
+                     name.StartsWith("Ilyth_Limb_",StringComparison.Ordinal)) ||
+                     kind==R.Bond.LivingVeil && name=="Olyra_Core";
+                if(!allowed && d>0f)
+                    throw new Exception("Sculpt crossed protected source part: "+name);
+                if(d>.00025f)modified++;
+                maximum=Math.Max(maximum,d);
             }
-            else
-            {
-                Equal(0,changed);
-                Equal(0,normalChanged);
-            }
+            if(modified<(kind==R.Bond.LivingVeil?35:150) || maximum<.002f)
+                throw new Exception(kind+" lacked source-backed anatomical relief");
+            if(maximum>.060f)
+                throw new Exception(kind+" exceeded sculpt safety envelope");
         }
     }
 

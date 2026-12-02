@@ -26,6 +26,39 @@ internal static partial class Program
             RosterBodyAndCloth);
         yield return ("Five Ashbound distal joint motion profiles use bounded differential gait, attack, recoil and defeat",
             RosterMotion);
+        yield return ("Six Ashbound body fields preserve distinct bounded source anatomy, face clearance and motion bones",
+            RosterSurfacePlanes);
+    }
+
+    private static void RosterSurfacePlanes()
+    {
+        // One shared Avarin anatomical source, but distinct non-equipment
+        // pressure planes for the five established differentiated enemies.
+        float x=.18f,y=.14f,z=.02f;
+        var profiles=new HashSet<int>();
+        for(int i=1;i<=5;i++)
+        {
+            var kind=S.Ashbound(i);
+            float value=S.Field(kind,x,y,z);
+            if(float.IsNaN(value)||float.IsInfinity(value))
+                throw new Exception("Nonfinite role-specific Ashbound body");
+            profiles.Add((int)Math.Round(value*100000));
+            // No authored joint coordinate or skinning weight may change.
+            var skin=S.Weights(kind,x,y,z);
+            if(skin.A<0||skin.B<0||skin.A>=S.BoneCount(kind)||
+               skin.B>=S.BoneCount(kind))
+                throw new Exception("Body detail changed Avarin rig contract");
+        }
+        if(profiles.Count<4)
+            throw new Exception("Ashbound source body detail collapsed into cloned profiles");
+        foreach(S.Enemy kind in Enum.GetValues(typeof(S.Enemy)))
+            if(S.IsAvarin(kind))
+                for(int side=-1;side<=1;side+=2)
+                {
+                    float eye=S.Field(kind,side*.103f,.692f,.166f);
+                    if(eye<-.035f||eye>.06f)
+                        throw new Exception("Role-specific sculpt occluded face clearance");
+                }
     }
 
     private static void RosterWearableGeometry()

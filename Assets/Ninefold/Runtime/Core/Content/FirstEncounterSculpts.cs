@@ -168,7 +168,19 @@ namespace Ninefold.Core.Content
                     d=Union(d,Ellipsoid(x,y,z,0,.252f,.21f-ridge*.205f,
                         .285f-ridge*.028f,.072f,.094f),.027f);
             }
-            return d;
+            // Two ecology-specific source-body tissue responses. These
+            // are shallow continuous pressure planes on the existing trunk,
+            // not an extra crest/leg/foot, and vanish at the extremities.
+            // The same SDF emits Unity's connected skinned mesh and the
+            // independent full-source review.
+            float trunk=(float)Math.Exp(-(
+                x*x/(s?.12f:.20f)+
+                (y-(s?.15f:.025f))*(y-(s?.15f:.025f))/.080f+
+                (z+.10f)*(z+.10f)/.29f));
+            float ribs=s?(float)Math.Cos(z*17f+x*5f):
+                (float)Math.Cos(z*12.5f-x*3f);
+            float lateral=(float)Math.Sin(Math.Abs(x)*(s?7f:5f));
+            return d+trunk*(s?.009f:.012f)*(.70f*ribs+.30f*lateral);
         }
 
         // Forager: rest shape matched to the authored IN-BATTLE gear
@@ -233,7 +245,39 @@ namespace Ninefold.Core.Content
             float upper=(float)Math.Exp(-((y-.10f)*(y-.10f)/.095f));
             float lateral=(float)Math.Exp(-((Math.Abs(x)-.13f)*(Math.Abs(x)-.13f)/.015f));
             float scale=1f+(TorsoWidth(kind)-1f)*upper*lateral;
-            return Forager(x/scale,y,z);
+            float field=Forager(x/scale,y,z);
+            // Independent, continuous pressure-plane sculpt studies:
+            // differentiate the six established Ashbound archetypes through
+            // *existing body mass*, without adding limbs, props, emblems or
+            // speculative species anatomy. This SDF is the source for both
+            // the battle skinned geometry and the offline review exporter.
+            float torso=(float)Math.Exp(
+                -(y-.14f)*(y-.14f)/.085f-z*z/.075f);
+            float crown=(float)Math.Exp(
+                -(y-.68f)*(y-.68f)/.023f-z*z/.025f);
+            float flank=(float)Math.Exp(
+                -(Math.Abs(x)-.18f)*(Math.Abs(x)-.18f)/.010f);
+            float detail=0f;
+            switch(kind)
+            {
+                case Enemy.PartedStriker:
+                    detail=.012f*torso*flank*
+                        (float)Math.Cos(11f*z+3.3f*y);
+                    break;
+                case Enemy.SeamCastigator:
+                    detail=.014f*crown*(float)Math.Cos(14f*x);
+                    break;
+                case Enemy.AnchorWrecker:
+                    detail=-.020f*torso*(1f-.4f*flank);
+                    break;
+                case Enemy.AfterechoSeer:
+                    detail=.012f*crown*(float)Math.Cos(12f*z+8f*x);
+                    break;
+                case Enemy.CampWitness:
+                    detail=.011f*torso*(float)Math.Cos(12f*y-6f*z);
+                    break;
+            }
+            return field+detail;
         }
 
         public static int MaterialSlot(Enemy kind,float x,float y,float z)
