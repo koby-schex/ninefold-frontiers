@@ -141,12 +141,58 @@ internal static class Program
             originalAssetFilesModified=false};
     }
 
+    // Source-model inspection is separate from the optimization metrics:
+    // every actual per-section vertex is measured after the same non-destructive
+    // sculpt applied to Unity's live battle and Collection meshes.
+    private static object QualityAudit(R.Bond kind,S.Model model)
+    {
+        var parts=new SortedDictionary<string,(int count,int changed,double sum,
+            double maximum,int normalsChanged)>(StringComparer.Ordinal);
+        double globalMaximum=0;
+        int total=0,changedTotal=0,normalTotal=0;
+        foreach(var section in model.Sections)
+        for(int i=0;i<section.Vertices.Count;i++)
+        {
+            string part=section.SourceParts[i];
+            var p=R.V(section.Vertices[i]);
+            var normal=R.V(section.Normals[i]);
+            var after=SculptFinish.RefinePosition(kind,part,p,normal);
+            var newNormal=SculptFinish.RefineNormal(kind,part,p,normal);
+            double distance=Vector3.Distance(p,after);
+            double angle=Vector3.Distance(normal,newNormal);
+            if(!double.IsFinite(distance)||!double.IsFinite(angle)||
+                distance>.060001 || newNormal.LengthSquared()<.79f ||
+                newNormal.LengthSquared()>1.22f)
+                throw new InvalidDataException("Unsafe actual source geometry "+kind+"/"+part);
+            bool altered=distance>.00025;
+            bool rotated=angle>.005;
+            if(altered)changedTotal++;
+            if(rotated)normalTotal++;
+            total++;globalMaximum=Math.Max(globalMaximum,distance);
+            parts.TryGetValue(part,out var a);
+            parts[part]=(a.count+1,a.changed+(altered?1:0),
+                a.sum+distance*distance,Math.Max(a.maximum,distance),
+                a.normalsChanged+(rotated?1:0));
+        }
+        return new {model=kind.ToString(),realSourceVertices=total,
+            sourceTriangles=model.Triangles,sections=model.Sections.Count,
+            rigBones=R.BoneCount(kind),limbs=R.Limbs(kind),
+            modifiedVertices=changedTotal,modifiedNormals=normalTotal,
+            maximumDisplacement=globalMaximum,
+            parts=parts.Select(k=>new {name=k.Key,sourceVertices=k.Value.count,
+                modified=k.Value.changed,normalChanges=k.Value.normalsChanged,
+                maximum=k.Value.maximum,
+                rms=Math.Sqrt(k.Value.sum/k.Value.count)}).ToArray(),
+            notes="Source-derived offline geometry inspection only; Unity visual signoff pending"};
+    }
+
     public static int Main(string[] args)
     {
         if(args.Length!=2)throw new ArgumentException("Supply packed source directory and output directory.");
         string source=args[0],dir=args[1];Directory.CreateDirectory(dir);
         var reports=new List<object>();
         var sculptReports=new List<object>();
+        var qualityReports=new List<object>();
         foreach(R.Bond kind in Enum.GetValues(typeof(R.Bond)))
         {
             string name=kind.ToString(),folder=Path.Combine(source,name);
@@ -155,6 +201,7 @@ internal static class Program
             var model=S.ReadMesh(File.ReadLines(Path.Combine(folder,name+".obj.bytes")),surfaces);
             var plan=R.Build(kind,model);
             sculptReports.Add(SculptMetrics(kind,model));
+            qualityReports.Add(QualityAudit(kind,model));
             Vector3 min=plan.Min,max=plan.Max;
             S.Model shelter=null;
             if(kind==R.Bond.LivingVeil)
@@ -210,6 +257,8 @@ internal static class Program
             JsonSerializer.Serialize(reports,new JsonSerializerOptions{WriteIndented=true}));
         File.WriteAllText(Path.Combine(dir,"vaskel-tervan-sculpt-metrics.json"),
             JsonSerializer.Serialize(sculptReports,new JsonSerializerOptions{WriteIndented=true}));
+        File.WriteAllText(Path.Combine(dir,"worldfive-source-quality-audit211.json"),
+            JsonSerializer.Serialize(qualityReports,new JsonSerializerOptions{WriteIndented=true}));
         return 0;
     }
 }
