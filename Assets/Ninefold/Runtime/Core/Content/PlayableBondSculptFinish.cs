@@ -5,8 +5,8 @@ namespace Ninefold.Core.Content
 {
     /// <summary>
     /// Non-destructive sculpt-finishing pass on the exact authored mesh vertices.
-    /// Only existing Vaskel/Tervan source tissue surfaces receive secondary
-    /// volume definition. No anatomy, source mesh part, gameplay mesh or
+    /// Only existing named World Five companion tissue surfaces receive
+    /// secondary volume definition. No added anatomy, source mesh part, gameplay mesh or
     /// collision dimensions are invented. A paired operator remains untouched.
     /// Used identically by Unity runtime and offline battle-camera export.
     /// </summary>
