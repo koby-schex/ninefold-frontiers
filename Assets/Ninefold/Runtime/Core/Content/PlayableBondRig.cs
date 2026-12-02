@@ -304,6 +304,25 @@ namespace Ninefold.Core.Content
                     new Vector3(-effort*3.5f,2f*wave*motion,
                         hit*3.5f+idle*.7f));
             }
+            if(plan.Kind==Bond.LivingVeil&&b==Body)
+            {
+                // Olyra is a hovering living organism, not a walking token.
+                // An independent slow buoyancy response supplements the five
+                // unchanged homologous lobe meshes and existing shelter morph.
+                float buoyancy=height*(.005f*idle+
+                    .006f*motion*MathF.Sin(phase*.65f));
+                return new BonePose(new Vector3(0,buoyancy,0),
+                    new Vector3(-effort*2.1f,1.2f*wave*motion,
+                        hit*1.9f+idle*.45f));
+            }
+            if(strider&&b==Body)
+            {
+                // Body follows the staggered four contacts instead of
+                // remaining rigid above the independently posed lower legs.
+                return new BonePose(new Vector3(0,bob*.64f,0),
+                    new Vector3(-effort*2.5f+motion*wave*.55f,0,
+                        hit*1.7f+motion*MathF.Sin(phase*2f)*.75f));
+            }
             if(burden&&b==Body)
             {
                 // Heavy source-body sway falls behind the staggered eight
@@ -312,9 +331,18 @@ namespace Ninefold.Core.Content
                     new Vector3(-effort*1.6f,0,1.1f*wave*motion+hit*2f));
             }
             if(b==Mantle||b==Head)
+            {
+                // Ilyth's paired sensory sails lag behind body changes;
+                // species identity comes from actual source joints, not
+                // particles, extra anatomy or gameplay ability claims.
+                float follow=strider&&b==Mantle?
+                    MathF.Sin(phase*.8f)*motion*2.4f+idle*1.6f:
+                    idle*.9f;
                 return new BonePose(new Vector3(0,bob,0),
-                    new Vector3(idle*.9f-effort*(b==Head?6f:3f),0,
+                    new Vector3(follow-effort*(b==Head?6f:3f),
+                        b==Mantle?wave*motion*1.3f:0f,
                         b==Head?hit*1.5f:0f));
+            }
             return new BonePose(new Vector3(0,bob,0),
                 new Vector3(-effort*2f,0,defeat*8f));
         }
