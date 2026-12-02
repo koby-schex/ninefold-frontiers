@@ -19,7 +19,10 @@ namespace Ninefold.Presentation
         private sealed class View
         {
             internal GameObject Root;
+            internal PlayableBondBattleArt.Instance Rig;
+            internal PlayableBondRig.Bond Kind;
             internal RenderTexture Target;
+            internal float LastRenderedAt = float.NegativeInfinity;
             internal float Yaw = 24f;
             internal float Size = 1.95f;
         }
@@ -90,7 +93,8 @@ namespace Ninefold.Presentation
                 autoGenerateMips = false
             };
             target.Create();
-            var result = new View { Root = root, Target = target };
+            var result = new View { Root = root, Rig = instance,
+                Kind = (PlayableBondRig.Bond)index, Target = target };
             views.Add(unitId, result);
             root.transform.localRotation = Quaternion.Euler(0f, result.Yaw, 0f);
             Render(result);
@@ -107,6 +111,32 @@ namespace Ninefold.Presentation
             camera.Render();
             camera.targetTexture = null;
             // Restore visibility for the next explicit preview request.
+        }
+
+        /// <summary>
+        /// Only the currently inspected Collection model is animated.
+        /// A capped update rate keeps manual RenderTexture rendering from
+        /// turning into a persistent extra battle camera or mobile GPU cost.
+        /// Animation is driven by the exact weighted source rig used in combat.
+        /// </summary>
+        internal void Tick(string inspectedUnitId, float unscaledTime)
+        {
+            if (string.IsNullOrEmpty(inspectedUnitId) ||
+                !views.TryGetValue(inspectedUnitId, out var view)) return;
+            if (unscaledTime - view.LastRenderedAt < 1f / 12f) return;
+            float cycle = Mathf.Repeat(unscaledTime * .23f, 1f);
+            float idle = Mathf.Sin(cycle * Mathf.PI * 2f);
+            // Each creature has its own motion cycle. Olyra's resting
+            // membranes are kept in the existing resting shape; her shelter
+            // geometry is never triggered by a passive roster preview.
+            float tempo = view.Kind == PlayableBondRig.Bond.Riftwalker ? .16f :
+                view.Kind == PlayableBondRig.Bond.Burdenbeast ? .115f :
+                view.Kind == PlayableBondRig.Bond.LivingVeil ? .19f : .25f;
+            float phase = Mathf.Repeat(unscaledTime * tempo, 1f);
+            view.Rig.Pose(phase, 0f, 0f, 0f, 0f,
+                Mathf.Sin(phase * Mathf.PI * 2f), 0f);
+            Render(view);
+            view.LastRenderedAt = unscaledTime;
         }
 
         public Texture GetUnitPreview(string unitId)
