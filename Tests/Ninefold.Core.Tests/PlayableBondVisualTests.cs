@@ -250,25 +250,36 @@ internal static partial class Program
 
     private static void PlayableExpandedWorldFiveRelief()
     {
-        var n=Vector3.UnitX;
-        var ilyth=new Vector3(.18f,5.15f,.08f);
-        var olyra=new Vector3(.16f,2.72f,.12f);
-        var strider=PlayableBondSculptFinish.RefinePosition(
-            R.Bond.GreatStrider,"Ilyth_Torso",ilyth,n);
-        var veil=PlayableBondSculptFinish.RefinePosition(
-            R.Bond.LivingVeil,"Olyra_Core",olyra,n);
-        if(Vector3.Distance(ilyth,strider)<.002f ||
-            Vector3.Distance(olyra,veil)<.002f)
-            throw new Exception("New anatomical relief must modify real source vertices");
-        if(Vector3.Distance(ilyth,strider)>.060f ||
-            Vector3.Distance(olyra,veil)>.060f)
-            throw new Exception("New anatomy exceeded protected geometry envelope");
+        // Measure actual source vertices, not arbitrary coordinates that
+        // may lie in the taper's zero-displacement edge. Every check works
+        // against exactly the packed mesh used by the Unity runtime.
         foreach(var kind in new[]{R.Bond.GreatStrider,R.Bond.LivingVeil})
         {
-            foreach(string part in new[]{"Avarin_Head","Avarin_Torso",
-                "Ilyth_ContactHeel_L_Fore","Olyra_Lobe_0","Olyra_Lobe_4",
-                "VeilHarness_Regulator"})
-                Equal(ilyth,PlayableBondSculptFinish.RefinePosition(kind,part,ilyth,n));
+            var model=BondModels[(int)kind].Value;
+            int modified=0;
+            float maximum=0f;
+            foreach(var section in model.Sections)
+            for(int i=0;i<section.Vertices.Count;i++)
+            {
+                var name=section.SourceParts[i];
+                var p=R.V(section.Vertices[i]);
+                var n=R.V(section.Normals[i]);
+                var after=PlayableBondSculptFinish.RefinePosition(kind,name,p,n);
+                float d=Vector3.Distance(p,after);
+                bool allowed=kind==R.Bond.GreatStrider &&
+                    (name.StartsWith("Ilyth_Torso",StringComparison.Ordinal) ||
+                     name.StartsWith("Ilyth_ShortNeck",StringComparison.Ordinal) ||
+                     name.StartsWith("Ilyth_Limb_",StringComparison.Ordinal)) ||
+                     kind==R.Bond.LivingVeil && name=="Olyra_Core";
+                if(!allowed && d>0f)
+                    throw new Exception("Sculpt crossed protected source part: "+name);
+                if(d>.00025f)modified++;
+                maximum=Math.Max(maximum,d);
+            }
+            if(modified<(kind==R.Bond.LivingVeil?35:150) || maximum<.002f)
+                throw new Exception(kind+" lacked source-backed anatomical relief");
+            if(maximum>.060f)
+                throw new Exception(kind+" exceeded sculpt safety envelope");
         }
     }
 
