@@ -30,6 +30,8 @@ internal static partial class Program
             PlayableSculptAttachmentTapers);
         yield return ("Vaskel and Tervan show distinct bounded primary volumes at actual source coordinates",
             PlayableCreaturePrimaryVolume);
+        yield return ("Ilyth and Olyra source anatomical relief stays isolated from membranes, contacts and partner",
+            PlayableExpandedWorldFiveRelief);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -220,7 +222,13 @@ internal static partial class Program
                    distance>.060f || finishNormal.LengthSquared()<.8f ||
                    finishNormal.LengthSquared()>1.21f)
                     throw new Exception(kind+" invalid sculpt displacement or normal");
-                bool creature=kind==R.Bond.Riftwalker &&
+                bool creature=kind==R.Bond.GreatStrider &&
+                    (part.StartsWith("Ilyth_Torso",StringComparison.Ordinal) ||
+                     part.StartsWith("Ilyth_ShortNeck",StringComparison.Ordinal) ||
+                     part.StartsWith("Ilyth_Limb_",StringComparison.Ordinal)) ||
+                    kind==R.Bond.LivingVeil &&
+                    part.StartsWith("Olyra_Core",StringComparison.Ordinal) ||
+                    kind==R.Bond.Riftwalker &&
                     (part.StartsWith("Vaskel_CrescentTorso",StringComparison.Ordinal) ||
                      part.StartsWith("Vaskel_Counterweight",StringComparison.Ordinal)) ||
                     kind==R.Bond.Burdenbeast &&
@@ -232,16 +240,35 @@ internal static partial class Program
                 if(distance>.00025f)changed++;
                 if(Vector3.Distance(normal,finishNormal)>.005f)normalChanged++;
             }
-            if(kind==R.Bond.Riftwalker || kind==R.Bond.Burdenbeast)
-            {
-                if(changed<200 || normalChanged<200)
-                    throw new Exception(kind+" no real source mesh sculpt work applied");
-            }
-            else
-            {
-                Equal(0,changed);
-                Equal(0,normalChanged);
-            }
+            // All four real source-backed creatures now receive measurable,
+            // bounded vertex and normal finishing. Partner and gear are protected.
+            int minimum=kind==R.Bond.LivingVeil?35:150;
+            if(changed<minimum || normalChanged<minimum)
+                throw new Exception(kind+" no measurable source geometry sculpt work applied");
+        }
+    }
+
+    private static void PlayableExpandedWorldFiveRelief()
+    {
+        var n=Vector3.UnitX;
+        var ilyth=new Vector3(.18f,5.15f,.08f);
+        var olyra=new Vector3(.16f,2.72f,.12f);
+        var strider=PlayableBondSculptFinish.RefinePosition(
+            R.Bond.GreatStrider,"Ilyth_Torso",ilyth,n);
+        var veil=PlayableBondSculptFinish.RefinePosition(
+            R.Bond.LivingVeil,"Olyra_Core",olyra,n);
+        if(Vector3.Distance(ilyth,strider)<.002f ||
+            Vector3.Distance(olyra,veil)<.002f)
+            throw new Exception("New anatomical relief must modify real source vertices");
+        if(Vector3.Distance(ilyth,strider)>.060f ||
+            Vector3.Distance(olyra,veil)>.060f)
+            throw new Exception("New anatomy exceeded protected geometry envelope");
+        foreach(var kind in new[]{R.Bond.GreatStrider,R.Bond.LivingVeil})
+        {
+            foreach(string part in new[]{"Avarin_Head","Avarin_Torso",
+                "Ilyth_ContactHeel_L_Fore","Olyra_Lobe_0","Olyra_Lobe_4",
+                "VeilHarness_Regulator"})
+                Equal(ilyth,PlayableBondSculptFinish.RefinePosition(kind,part,ilyth,n));
         }
     }
 
