@@ -49,7 +49,7 @@ namespace Ninefold.Presentation
             report.AppendLine("Battlefield scenery: " + (field == null ? "host not initialized" : field.SceneryStatus));
             report.AppendLine("Fixture shader: " + (FixtureMaterial == null || FixtureMaterial.shader == null ? "missing" : FixtureMaterial.shader.name));
             report.AppendLine("UTC: " + DateTime.UtcNow.ToString("O"));
-            report.AppendLine("Content: abstract engineering fixture (not production canon)");
+            report.AppendLine("Content: development playtest (not final production art or canon approval)");
             report.AppendLine("Unity: " + Application.unityVersion + " | Expected: 6000.3.21f1");
             report.AppendLine("App version: " + Application.version + " | Build GUID: " + Application.buildGUID);
             report.AppendLine("Platform: " + Application.platform + " | Editor: " + Application.isEditor);
@@ -64,7 +64,17 @@ namespace Ninefold.Presentation
             report.AppendLine("Observed FPS (~1 second): " + (diagnosticFps > 0 ? diagnosticFps.ToString("0.0") : "not sampled"));
             report.AppendLine("Fatal: " + fatal + " | Suspended: " + suspended + " | Animating: " + (playback != null));
             report.AppendLine("Reduced motion: " + reducedMotion + " | Page: " + page);
-            report.AppendLine("Profile: AbstractPlaytest-v1 | Initialized: " + (menu != null));
+            // Report the actual selected saved-profile identity, not the
+            // legacy fixture label. Never include absolute filesystem paths.
+            string profileId = string.IsNullOrEmpty(savePath) ? "unavailable" :
+                System.IO.Path.GetFileName(savePath.TrimEnd(
+                    System.IO.Path.DirectorySeparatorChar,
+                    System.IO.Path.AltDirectorySeparatorChar));
+            report.AppendLine("Profile: " + profileId + " | Initialized: " + (menu != null));
+            report.AppendLine("World Five: " + worldFiveSlice +
+                " | Extended campaign: " + wildlifeStudy +
+                " | Act One: " + actOneStudy +
+                " | Encounter study: " + varietyStudy);
             report.AppendLine("Reload required: " + (menu != null && menu.NeedsReload));
             report.AppendLine("State below is the last rendered snapshot, not a new save read.");
             report.AppendLine("Flow: " + (menuView == null ? "not rendered" : menuView.Phase.ToString()));
@@ -89,8 +99,8 @@ namespace Ninefold.Presentation
             report.AppendLine("Recent errors (up to 5, messages only; review before sharing):");
             if (diagnosticErrors.Count == 0) report.AppendLine("None captured since this host was enabled.");
             foreach (string error in diagnosticErrors) report.AppendLine(error);
-            report.AppendLine("Reproduction steps: [describe what you clicked]");
-            report.AppendLine("Expected / actual: [describe the problem; attach a screenshot if useful]");
+            report.AppendLine("Reproduction steps: [describe the page, mission and last controls tapped]");
+            report.AppendLine("Expected / actual: [describe the result; attach a screenshot if useful]");
             return report.ToString();
         }
 
