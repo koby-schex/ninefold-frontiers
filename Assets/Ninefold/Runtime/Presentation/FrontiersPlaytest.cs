@@ -50,7 +50,7 @@ namespace Ninefold.Presentation
         private string selectedCampaign, squadInspection;
         private int missionWindow=-1;
         private bool dirty, fatal, suspended, reducedMotion, inBattle, legacyProfile, worldFiveSlice, actOneStudy, varietyStudy, wildlifeStudy;
-        private bool showDiagnostics, showDeveloperTools;
+        private bool showDiagnostics, showDeveloperTools, showResultDetails, showSquadHelp;
         private FrontierMode? expandedModeDetails;
         // Pause and focus are independent on iOS and in the Editor. Treat
         // either loss as suspended; restore only after both return.
@@ -178,6 +178,9 @@ namespace Ninefold.Presentation
             var playerShell = Resources.Load<StyleSheet>("Home/PlayerShell220");
             if (playerShell != null) root.styleSheets.Add(playerShell);
             else Debug.LogWarning("Player shell 220 styles are missing.",this);
+            var premiumUi = Resources.Load<StyleSheet>("Home/PremiumUI223");
+            if (premiumUi != null) root.styleSheets.Add(premiumUi);
+            else Debug.LogWarning("Premium UI 223 styles are missing.",this);
             homeBackdrop = new VisualElement { name = "home-backdrop", pickingMode = PickingMode.Ignore };
             root.Add(homeBackdrop);
             safe = new VisualElement { name = "safe-area" }; root.Add(safe);
@@ -910,15 +913,23 @@ namespace Ninefold.Presentation
         {
             var definition = catalog.Missions[menuView.SelectedMissionId];
             PreparationHeader(parent, true);
-            Text(parent, "Choose your squad", "display-title");
-            Text(parent, "Select " + definition.MinimumSquad + "–" + definition.MaximumSquad + " units • maximum one Apex", "detail");
-            Text(parent, "Tap a selected unit to remove it. Tap an available unit to add it.", "hint");
+            Text(parent, "Prepare your squad", "display-title");
+            Text(parent, "Select " + definition.MinimumSquad + "–" + definition.MaximumSquad + " units · one Apex maximum", "detail");
+            var squadHelp=Button(parent,
+                showSquadHelp?"HIDE SQUAD TIPS  −":"HOW TO SELECT UNITS  +",
+                ()=>showSquadHelp=!showSquadHelp);
+            squadHelp.AddToClassList("squad-help-toggle-223");
+            if(showSquadHelp)
+            {
+                var guidance=Card(parent,"squad-guidance-223");
+                Text(guidance,"Tap a unit to add or remove it. Locked units must be unlocked in Units.","detail");
+                Text(guidance,"You can inspect a unit's stats without changing your selected squad.","hint");
+            }
             bool hasApex = menuView.Units.Any(x => menuView.Squad.Contains(x.Definition.Id) && x.Definition.Roster.IsApex);
             var summary = Card(parent, "team-summary");
             Text(summary, "YOUR TEAM · " + menuView.Squad.Count + " / " + definition.MaximumSquad, "eyebrow");
             Text(summary, menuView.Squad.Count == 0 ? "No units selected" : string.Join("  •  ", menuView.Squad.Select(DisplayUnitName)), "section");
             Text(summary, (hasApex ? "1 / 1 Apex selected" : "0 / 1 Apex selected") + " · " + (definition.FactionId == null ? "Mixed factions allowed" : "This campaign's faction only"), "hint");
-            Text(parent, "PLAYTEST · Abstract units and badges; not canonical faction designs.", "fixture-note");
             foreach (var u in menuView.Units.Where(u => definition.FactionId == null || u.Definition.Roster.FactionId == definition.FactionId))
             {
                 string id = u.Definition.Id; bool selected = menuView.Squad.Contains(id);
@@ -942,7 +953,9 @@ namespace Ninefold.Presentation
             }
             string plan = menuView.PlanId;
             var deploy = Card(content, "deploy-dock");
-            Text(deploy, menuView.Squad.Count + " / " + definition.MaximumSquad + " selected • " + (menuView.CanStart ? "Ready to deploy" : "Choose at least " + definition.MinimumSquad + " eligible units"), "hint");
+            Text(deploy, menuView.CanStart
+                ? "READY  ·  " + menuView.Squad.Count + " / " + definition.MaximumSquad + " selected"
+                : "SQUAD INCOMPLETE  ·  Choose " + definition.MinimumSquad + "–" + definition.MaximumSquad + " eligible units", "hint");
             Primary(deploy, "Deploy squad  ›", () => { input = menu.Start(plan); inBattle = true; message = "Tap ground to preview a move. Select an ability to find targets."; }, menuView.CanStart);
         }
 
@@ -1278,7 +1291,7 @@ namespace Ninefold.Presentation
             bool victory = r.Result.Outcome == MissionOutcome.Victory;
             var summary = Card(parent, "result-summary");
             summary.EnableInClassList("defeat-summary", !victory);
-            Text(summary, "BATTLE COMPLETE", "eyebrow");
+            Text(summary, "EXPEDITION RESULT", "eyebrow");
             Text(summary, victory ? "Victory" : "Defeat", "display-title");
             Text(summary, MissionName(r.Result.MissionId) + " · Round " + r.Result.Round, "section");
             Text(summary, victory ? "Objective achieved." : "Regroup and try a new approach.", "detail");
@@ -1293,8 +1306,8 @@ namespace Ninefold.Presentation
             if (actOneStudy && r.Result.MissionId == WorldFiveStorySequence.FirstCampaignMissionId && victory)
                 Text(summary, "The attackers are Ashbound. Their empty harnesses and damaged route " +
                     "equipment point toward deliberate sabotage. The Continuance must investigate.", "detail");
-            Text(summary, "Your units and progression are retained.", "result-assurance");
-            Text(summary, r.Claimed ? "SAVED" : "READY TO SAVE", "result-status");
+            Text(summary, r.Claimed ? "Progress saved" : "Save the result to continue", "result-assurance");
+            Text(summary, r.Claimed ? "SAVED" : "REWARDS PENDING", "result-status");
 
             var rewards = Card(parent, "result-rewards");
             Text(rewards, !victory ? "Battle rewards" : r.IsFirstClear ? "First-clear rewards" : "Replay rewards", "section");
@@ -1318,6 +1331,12 @@ namespace Ninefold.Presentation
                 return;
             }
 
+            var detailsToggle=Button(parent,
+                showResultDetails?"HIDE UNIT PROGRESS  −":"VIEW UNIT PROGRESS  +",
+                ()=>showResultDetails=!showResultDetails);
+            detailsToggle.AddToClassList("results-disclosure-223");
+            if(showResultDetails)
+            {
             var collection = menu.Collection.Read();
             foreach (var unit in collection.Factions.SelectMany(f => f.Units).Where(u => r.Grants.Any(g => g.ResourceId == u.FragmentResourceId)))
             {
@@ -1332,6 +1351,7 @@ namespace Ninefold.Presentation
                 if (available) Meter(progress, unit.Fragments, Math.Max(1, offer.Cost));
                 Text(progress, enough ? unit.Unit.Owned ? "Fragments ready for advancement" : "Fragments ready to unlock" : available ? offer.MissingFragments + " more fragments needed" : "No further advancement available in this test kit.", "hint");
                 Button(progress, enough ? "Review unit  ›" : "Inspect unit  ›", () => LeaveResults(attempt, Page.Collection, unitId: id));
+            }
             }
 
             var next = Card(parent, "result-next");
@@ -1351,18 +1371,27 @@ namespace Ninefold.Presentation
                 Primary(next,"Continue this mode  ›",()=>LeaveResults(attempt,Page.OtherModes));
             else if (victory && nextMission != null)
                 Primary(next, "Next mission · " + MissionName(nextMission.Definition.Id), () => LeaveResults(attempt, Page.Briefing, nextMission.Definition.Id));
-            if (mission.Available)
-                Button(next, victory ? "Replay mission" : "Prepare another attempt", () => LeaveResults(attempt, Page.Briefing, r.Result.MissionId));
-            if(WorldFiveModeExpansion.IsModeMission(r.Result.MissionId))
-                Button(next,"Explore all modes  ›",()=>LeaveResults(attempt,Page.OtherModes));
-            Button(next, "View unit collection", () => LeaveResults(attempt, Page.Collection));
-            Button(next, "Browse campaigns", () => LeaveResults(attempt, Page.Battles));
-            Button(next, "Return Home", () => LeaveResults(attempt, Page.Home));
+            // The next actionable goal is primary. Optional replay and
+            // collection shortcuts are secondary; avoid five equal-sized CTAs.
+            if (mission.Available && !victory)
+                Button(next, "RETRY MISSION  ›", () => LeaveResults(attempt, Page.Briefing, r.Result.MissionId))
+                    .AddToClassList("results-retry-223");
+            var shortcuts=Row(next);
+            shortcuts.AddToClassList("results-shortcuts-223");
+            Button(shortcuts, "UNITS", () => LeaveResults(attempt, Page.Collection))
+                .AddToClassList("results-shortcut-223");
+            Button(shortcuts, "CAMPAIGNS", () => LeaveResults(attempt, Page.Battles))
+                .AddToClassList("results-shortcut-223");
+            Button(shortcuts, "HOME", () => LeaveResults(attempt, Page.Home))
+                .AddToClassList("results-shortcut-223");
+            if(victory && mission.Available && showResultDetails)
+                Button(next, "Replay mission  ›", () => LeaveResults(attempt, Page.Briefing, r.Result.MissionId));
         }
 
         private void LeaveResults(string attempt, Page destinationPage, string missionId = null, string unitId = null)
         {
             menu.ReturnToSelection(attempt);
+            showResultDetails=false;
             inBattle = false; inspectedUnit = unitId;
             Navigate(destinationPage);
             if (missionId != null) SelectMission(missionId);
@@ -2253,16 +2282,14 @@ namespace Ninefold.Presentation
             var help = Card(parent);
             help.AddToClassList("shell-settings-card");
             Text(help, "How to play", "section");
-            Text(help, "Tap the field to move. Tap a unit once to inspect it; double-tap an enemy for a normal attack. Choose Ability or Ult for special attacks. Tap gold objectives to interact when in reach. Use END when finished.", "detail");
-            Text(help, "Long moves stop at your remaining movement allowance. Walls, units and arena boundaries still limit valid destinations.", "detail");
-            Text(help, "Cyan units are allies; red units are enemies. Gold marks objectives and valid targets. Striped ground costs extra movement.", "detail");
+            Text(help, "TAP ground to move · TAP a unit to inspect · DOUBLE-TAP an enemy to attack.", "detail");
+            Text(help, "Use ABILITY or ULT for special actions, and tap gold objectives when your unit is in range.", "detail");
+            Text(help, "Movement stops at walls, occupied spaces, and the arena boundary.", "hint");
             var journey=Card(parent,"playtest-guide-card");
             Text(journey,"YOUR FIRST EXPEDITION","eyebrow");
-            Text(journey,"01 · Enter the World Five 100-mission route from Home. This opens its own profile without deleting earlier saves.","detail");
-            Text(journey,"02 · Open a mission briefing, choose your available squad, then Deploy. Select an ally or enemy once to inspect; double-tap an enemy to attack.","detail");
-            Text(journey,"03 · Complete the objective, claim rewards, and view your unit models and upgrades in Units.","detail");
-            Text(journey,"04 · Visit Missions for Horde, Pathweave and World Collision. Some modes are locked until you progress.","detail");
-            Text(journey,"05 · If something breaks, open Playtest Tools below and copy diagnostics. Note the mission, action and expected result.","detail");
+            Text(journey,"1 · Choose your World Five mission and deploy your squad.","detail");
+            Text(journey,"2 · Complete its objective, save rewards, then upgrade your units.","detail");
+            Text(journey,"3 · Unlock Horde, Pathweave and World Collision through campaign progress.","detail");
             if (menuView.Phase == MissionFlowPhase.Selection)
             {
                 var start=Button(journey,
