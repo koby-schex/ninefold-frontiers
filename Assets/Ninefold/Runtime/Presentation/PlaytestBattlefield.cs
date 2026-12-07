@@ -1572,7 +1572,7 @@ namespace Ninefold.Presentation
                     }
                     else statusPulse.SetActive(false);
                 }
-                if(pulse==null || strike<=0f || !tokens.ContainsKey(pulse.TargetId))
+                if(pulse==null || strike<=0f || string.IsNullOrEmpty(pulse.TargetId) || !tokens.ContainsKey(pulse.TargetId))
                 {
                     abilityArc.positionCount=0;
                     abilityEcho.positionCount=0;
