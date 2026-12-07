@@ -169,8 +169,11 @@ namespace Ninefold.Presentation
         {
             var holder=new GameObject("World Five / drifting exterior mineral shelf "+band);
             holder.transform.SetParent(parent,false);
-            var vertices=new System.Collections.Generic.List<Vector3>(96);
-            var indices=new System.Collections.Generic.List<int>(96);
+            // Each geological silhouette is a small, faceted solid rather
+            // than a two-dimensional triangle. All silhouettes on a shelf
+            // still share ONE render mesh and one existing terrain material.
+            var vertices=new System.Collections.Generic.List<Vector3>(160);
+            var indices=new System.Collections.Generic.List<int>(320);
             // Parameterize the rectangular perimeter instead of placing
             // an ellipse: an ellipse can slip INSIDE the arena at corners.
             int pieces=band==0?11:15;
@@ -186,21 +189,43 @@ namespace Ninefold.Presentation
                     side==1?arenaMax.x+margin:Mathf.Lerp(arenaMin.x,arenaMax.x,along);
                 float z=side==2?arenaMin.z-margin:
                     side==3?arenaMax.z+margin:Mathf.Lerp(arenaMin.z,arenaMax.z,along);
-                float height=moodHeight*(.45f+.55f*(.5f+.5f*Mathf.Sin(
-                    i*2.399963f+(scene.Seed&255u)*.013f)));
+                float variation=(.5f+.5f*Mathf.Sin(
+                    i*2.399963f+(scene.Seed&255u)*.013f));
+                float height=moodHeight*(.45f+.55f*variation);
                 height*=band==0?1f:1.36f;
-                float width=.30f+.12f*(i%4);
-                var lateral=(side<2?Vector3.forward:Vector3.right)*width;
-                var basePoint=new Vector3(x,-.16f,z);
-                var tip=basePoint+new Vector3(.16f*Mathf.Sin(i*1.7f),
-                    height,.14f*Mathf.Cos(i*1.3f));
+                float width=.34f+.13f*(i%4);
+                Vector3 tangent=(side<2?Vector3.forward:Vector3.right);
+                Vector3 outward=side==0?Vector3.left:side==1?
+                    Vector3.right:side==2?Vector3.back:Vector3.forward;
+                var origin=new Vector3(x,-.16f,z);
+                // Sculpt an unmistakably different distant silhouette for
+                // each existing Core mood without naming new canon landmarks.
+                // Fractures are sharp needles, terraces broad stepped plates,
+                // basins low sloping prisms, violet shelves asymmetric fans.
+                bool needle=scene.Mood==BattlefieldArtPlan.Mood.DeepFracture;
+                bool terrace=scene.Mood==BattlefieldArtPlan.Mood.BrokenTerrace;
+                bool basin=scene.Mood==BattlefieldArtPlan.Mood.MineralBasin;
+                bool violet=scene.Mood==BattlefieldArtPlan.Mood.VioletShelves;
+                float peak=needle?1.18f:terrace?.71f:basin?.49f:violet?.91f:.66f;
+                float shoulder=terrace?.72f:basin?.44f:needle?.23f:.56f;
+                float lean=(violet?.48f:needle?.21f:.11f)*
+                    Mathf.Sin(i*1.9f+scene.Seed*.0001f);
                 int start=vertices.Count;
-                vertices.Add(basePoint-lateral);
-                vertices.Add(basePoint+lateral);
-                vertices.Add(tip);
-                // Double-faced wedge is visible from changing camera views.
-                indices.Add(start);indices.Add(start+1);indices.Add(start+2);
-                indices.Add(start+2);indices.Add(start+1);indices.Add(start);
+                // A six-vertex exterior-only faceted spur. The inner edge
+                // never crosses the known gameplay rectangle.
+                vertices.Add(origin-tangent*width);
+                vertices.Add(origin+tangent*width);
+                vertices.Add(origin+outward*(width*.62f)-tangent*(width*.75f));
+                vertices.Add(origin+outward*(width*.62f)+tangent*(width*.75f));
+                vertices.Add(origin+Vector3.up*(height*shoulder)+
+                    tangent*(width*.35f)+outward*(width*.35f));
+                vertices.Add(origin+Vector3.up*(height*peak)+
+                    tangent*lean+outward*(width*.45f));
+                // Visible top facet, sloping wall and underside; retain a
+                // closed silhouette across opposing camera orientations.
+                int[] tris={0,1,4, 0,4,5, 0,5,2,
+                    1,3,4, 2,5,4, 2,4,3, 0,2,3, 0,3,1};
+                foreach(int t in tris)indices.Add(start+t);
             }
             mesh=new Mesh{name="Exterior strata / batch "+band};
             mesh.SetVertices(vertices);mesh.SetTriangles(indices,0);
