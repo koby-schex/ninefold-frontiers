@@ -1407,8 +1407,19 @@ namespace Ninefold.Presentation
                 float impactEnvelope = Mathf.Sin(strike*Mathf.PI);
                 // Small impact-only recoil. Reduced-motion playback uses a zero
                 // duration and skips the loop entirely.
+                // A cinematic micro-response reflects the REAL committed
+                // result. Healing remains calm, status-only reactions subtle,
+                // and damage receives the strongest (still bounded) recoil.
+                // Reduced-motion playback skips this loop entirely.
+                bool recoveryCue=pulse?.AbilityEffect?.Health!=null &&
+                    pulse.AbilityEffect.Health.HealthAfter>
+                    pulse.AbilityEffect.Health.HealthBefore;
+                bool statusCue=pulse?.AbilityEffect?.Status?.Applies==true;
+                float cameraWeight=recoveryCue?0f:
+                    statusCue && pulse?.AbilityEffect?.Health==null?.017f:.042f;
                 cameraImpulse = pulse == null ? Vector2.zero :
-                    new Vector2(Mathf.Sin(strike*31f),Mathf.Cos(strike*24f)) * (.035f*impactEnvelope);
+                    new Vector2(Mathf.Sin(strike*31f),Mathf.Cos(strike*24f)) *
+                    (cameraWeight*impactEnvelope);
                 foreach (var before in visibleBefore)
                 {
                     if (!tokens.TryGetValue(before.Id, out var token)) continue;
