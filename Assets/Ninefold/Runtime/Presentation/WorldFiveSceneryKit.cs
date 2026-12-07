@@ -97,11 +97,16 @@ namespace Ninefold.Presentation
             private readonly Transform[] motes;
             private readonly Vector3[] origins;
             private readonly float[] phases;
+            private readonly Transform[] distantShelves;
+            private readonly Mesh[] shelfMeshes;
             internal int Count => motes.Length;
+            internal int ShelfCount => distantShelves.Length;
 
-            internal AmbientField(Transform[] motes,Vector3[] origins,float[] phases)
+            internal AmbientField(Transform[] motes,Vector3[] origins,float[] phases,
+                Transform[] distantShelves,Mesh[] shelfMeshes)
             {
                 this.motes=motes;this.origins=origins;this.phases=phases;
+                this.distantShelves=distantShelves;this.shelfMeshes=shelfMeshes;
             }
 
             internal void Update(float time)
@@ -120,17 +125,88 @@ namespace Ninefold.Presentation
                     mote.localRotation=Quaternion.Euler(
                         0f,phase*11f,14f*Mathf.Sin(phase*.53f));
                 }
+                // Sway two lightweight exterior strata at different rates.
+                // Neither shifts an obstacle, pathfinding surface or objective.
+                for(int i=0;i<distantShelves.Length;i++)
+                {
+                    if(distantShelves[i]==null)continue;
+                    float phase=time*(i==0?.13f:.19f)+i*1.8f;
+                    distantShelves[i].localRotation=Quaternion.Euler(
+                        .32f*Mathf.Sin(phase),.42f*Mathf.Sin(phase*.73f),0f);
+                    distantShelves[i].localPosition=new Vector3(0f,
+                        .045f*Mathf.Sin(phase*.82f),0f);
+                }
             }
+
+            internal void Dispose()
+            {
+                foreach(var mesh in shelfMeshes)
+                    if(mesh!=null)UnityEngine.Object.Destroy(mesh);
+            }
+        }
+
+        // Two small, instanced exterior-only silhouettes. A material is
+        // shared with existing terrain, and all mesh memory is explicitly
+        // released when the battle is rebuilt or the playtest closes.
+        private static Transform ExteriorStratum(Transform parent,
+            BattlefieldArtPlan.Scene scene,Vector3 arenaMin,Vector3 arenaMax,
+            Material material,int band,out Mesh mesh)
+        {
+            var holder=new GameObject("World Five / drifting exterior mineral shelf "+band);
+            holder.transform.SetParent(parent,false);
+            var vertices=new System.Collections.Generic.List<Vector3>(96);
+            var indices=new System.Collections.Generic.List<int>(96);
+            float centerX=(arenaMin.x+arenaMax.x)*.5f;
+            float centerZ=(arenaMin.z+arenaMax.z)*.5f;
+            float radiusX=(arenaMax.x-arenaMin.x)*.5f + (band==0?1.35f:2.65f);
+            float radiusZ=(arenaMax.z-arenaMin.z)*.5f + (band==0?1.25f:2.45f);
+            int pieces=band==0?11:15;
+            float moodHeight=scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?1.8f:
+                scene.Mood==BattlefieldArtPlan.Mood.BrokenTerrace?1.45f:
+                scene.Mood==BattlefieldArtPlan.Mood.VioletShelves?1.25f:.80f;
+            for(int i=0;i<pieces;i++)
+            {
+                float angle=(i+.28f*(band+1))*Mathf.PI*2f/pieces;
+                float x=centerX+Mathf.Cos(angle)*radiusX;
+                float z=centerZ+Mathf.Sin(angle)*radiusZ;
+                float height=moodHeight*(.45f+.55f*(.5f+.5f*Mathf.Sin(
+                    i*2.399963f+(scene.Seed&255u)*.013f)));
+                height*=band==0?1f:1.36f;
+                float width=.30f+.12f*(i%4);
+                var lateral=new Vector3(-Mathf.Sin(angle),0,Mathf.Cos(angle))*width;
+                var basePoint=new Vector3(x,-.16f,z);
+                var tip=basePoint+new Vector3(.16f*Mathf.Sin(i*1.7f),
+                    height,.14f*Mathf.Cos(i*1.3f));
+                int start=vertices.Count;
+                vertices.Add(basePoint-lateral);
+                vertices.Add(basePoint+lateral);
+                vertices.Add(tip);
+                // Double-faced wedge is visible from changing camera views.
+                indices.Add(start);indices.Add(start+1);indices.Add(start+2);
+                indices.Add(start+2);indices.Add(start+1);indices.Add(start);
+            }
+            mesh=new Mesh{name="Exterior strata / batch "+band};
+            mesh.SetVertices(vertices);mesh.SetTriangles(indices,0);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+            holder.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=holder.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+            return holder.transform;
         }
 
         internal static AmbientField CreateAmbientField(Transform parent,
             BattlefieldArtPlan.Scene scene,Vector3 arenaMin,Vector3 arenaMax,
-            Material motesMaterial)
+            Material motesMaterial,Material shelfMaterial,Material hazeMaterial)
         {
             // Neutral exercises cannot inherit unapproved World Five detail.
             if(scene.Mood==BattlefieldArtPlan.Mood.Neutral)
                 return null;
-            const int count=12;
+            // Enough staggered depth and asynchronous motion to suggest
+            // continuous activity without spawning a particle system.
+            const int count=22;
             var motes=new Transform[count];
             var origins=new Vector3[count];
             var phases=new float[count];
@@ -147,7 +223,8 @@ namespace Ninefold.Presentation
                 var mote=GameObject.CreatePrimitive(PrimitiveType.Cube);
                 mote.name=objectName;
                 mote.transform.SetParent(parent,false);
-                mote.transform.localScale=new Vector3(.035f,.11f,.045f);
+                float size=.75f+.12f*(i%5);
+                mote.transform.localScale=new Vector3(.023f*size,.09f*size,.033f*size);
                 var collider=mote.GetComponent<Collider>();
                 if(collider!=null)
                 {
@@ -155,16 +232,23 @@ namespace Ninefold.Presentation
                     else UnityEngine.Object.DestroyImmediate(collider);
                 }
                 var renderer=mote.GetComponent<Renderer>();
-                renderer.sharedMaterial=motesMaterial;
+                renderer.sharedMaterial=i%3==0?shelfMaterial:
+                    i%3==1?hazeMaterial:motesMaterial;
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows=false;
                 motes[i]=mote.transform;
                 // Height offsets are purely scenic; exact gameplay terrain
                 // and all physical objectives remain unmodified.
-                origins[i]=new Vector3(x,.32f+.11f*(i%4),z);
-                phases[i]=(i*2.399963f)+((scene.Seed&7u)*.11f);
+                origins[i]=new Vector3(x,.30f+.13f*(i%5),z);
+                phases[i]=(i*2.399963f)+((scene.Seed&31u)*.11f);
             }
-            var field=new AmbientField(motes,origins,phases);
+            var shelves=new Transform[2];
+            var shelfMeshes=new Mesh[2];
+            shelves[0]=ExteriorStratum(parent,scene,arenaMin,arenaMax,
+                shelfMaterial,0,out shelfMeshes[0]);
+            shelves[1]=ExteriorStratum(parent,scene,arenaMin,arenaMax,
+                hazeMaterial,1,out shelfMeshes[1]);
+            var field=new AmbientField(motes,origins,phases,shelves,shelfMeshes);
             field.Update(0f);
             return field;
         }
