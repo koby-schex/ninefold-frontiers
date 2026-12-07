@@ -60,7 +60,9 @@ check("BondCombatPerformance229" in bond_tests and
 check("Reconcile(update.After);" in battle and
       "bool newlyDefeated = impactAfter?.Health?.IsDefeated == true" in battle and
       "if(!modelImpactSignalled && pulse!=null && t>=.55f)" in battle and
-      "cameraImpulse = pulse == null ? Vector2.zero :" in battle,
-      "Core must retain all combat authority, hit timing and event-based camera feedback")
+      "cameraImpulse = pulse == null ? Vector2.zero :" in battle and
+      "float cameraWeight=recoveryCue?0f:" in battle and
+      "statusCue && pulse?.AbilityEffect?.Health==null ? .017f : .042f;" in battle,
+      "Core must retain combat authority, fixed event timing and bounded camera feedback")
 print("PASS PR229 wired species-specific bond and enemy combat motion; tested neutral pose, .55 impact, bounds and canon safety")
 print("NOTE Unity 6.3 native compilation, art quality, iPhone FPS and skeletal transition review remain separate QA")
