@@ -832,7 +832,12 @@ namespace Ninefold.Presentation
                     modeStage.Mode==FrontierMode.Pathweave?"PATHWEAVE":"WORLD COLLISION","eyebrow");
                 Text(narrative,modeStage.Name,"section");
                 Text(narrative,modeStage.Briefing,"detail");
-                Text(narrative,"PROTOTYPE MODE · Uses real tactical rules, not final art or canon","hint");
+                Text(narrative,"PLAYTEST MODE · Tactical rules are active; visuals and story remain in development.","hint");
+                Text(narrative,modeStage.Mode==FrontierMode.Horde
+                    ? "PLAY STYLE · Defend through six waves; reposition and preserve your resources between reinforcements."
+                    : modeStage.Mode==FrontierMode.Pathweave
+                        ? "PLAY STYLE · Your route decisions persist in this profile and change later mission availability."
+                        : "PLAY STYLE · Coordinate a larger squad across multiple objectives and separated fronts.","detail");
             }
             if(WorldFiveRouteRecovery.TryGet(definition.Id,out var chapter))
             {
@@ -1592,7 +1597,13 @@ namespace Ninefold.Presentation
                         Handle(input.SelectAbility(slot));
                     }, ready && a.CanSelect);
                     button.AddToClassList("mobile-ability-button");
-                    button.tooltip = AbilityName(slot) + " · " + AbilityReadiness(a,active);
+                    string readiness=AbilityReadiness(a,active);
+                    button.tooltip = AbilityName(slot) + " · " + readiness;
+                    // A disabled ability must explain itself *on a phone*;
+                    // hover-only tooltips cannot be the sole source of status.
+                    if (ready && !a.CanSelect)
+                        Text(controls,title + " · " + readiness,
+                            "mobile-battle-feedback");
                     button.EnableInClassList("selected", battleView.SelectedAbility == slot);
                 }
                 var passive = Button(row, "ⓘ", () => battleDetails = !battleDetails);
@@ -2013,7 +2024,8 @@ namespace Ninefold.Presentation
         private void BuildMobilePageHeader(VisualElement parent)
         {
             if (menuView.Phase == MissionFlowPhase.Results) return;
-            bool topLevel = page == Page.Battles || page == Page.Settings ||
+            bool topLevel = page == Page.Battles || page == Page.OtherModes ||
+                page == Page.Settings ||
                 (page == Page.Collection && inspectedUnit == null);
             if (topLevel)
             {
@@ -2025,7 +2037,8 @@ namespace Ninefold.Presentation
                 var copy = new VisualElement { pickingMode = PickingMode.Ignore };
                 copy.AddToClassList("shell-tab-hero-copy");
                 hero.Add(copy);
-                Text(copy, worldFiveSlice ? "WORLD FIVE · OPENING STUDY" :
+                Text(copy, wildlifeStudy ? "WORLD FIVE · THE FRACTURED MERIDIAN" :
+                    worldFiveSlice ? "WORLD FIVE · OPENING STUDY" :
                     "NINEFOLD · FRONTIERS", "shell-tab-eyebrow").pickingMode = PickingMode.Ignore;
                 string title = page == Page.Battles ? "Campaigns" :
                     page == Page.Collection ? "Units" : page == Page.OtherModes ? "Missions" : "Settings";
@@ -2105,6 +2118,7 @@ namespace Ninefold.Presentation
             Text(intro,"BEYOND THE CAMPAIGN","eyebrow");
             Text(intro,"Missions","display-title");
             Text(intro,"Different ways to explore the Ninefold, sharing combat, roster ownership and progression.","detail");
+            Text(intro,"CAMPAIGN → HORDE / PATHWEAVE → WORLD COLLISION","hint");
             Text(intro,"START HERE · Play World Five campaign missions first. Horde opens a continuous six-wave defense; Pathweave records lasting route decisions; World Collision unlocks after campaign completion.","hint");
             if(!wildlifeStudy)
             {
@@ -2146,6 +2160,13 @@ namespace Ninefold.Presentation
                 }
                 int clears=stages.Count(x=>menuView.Progress.Missions.ContainsKey(x.Id));
                 Text(card,clears+" / "+stages.Length+" MODE ENCOUNTERS CLEARED","detail");
+                var nextPlayable=stages.Select(s=>menuView.Missions.FirstOrDefault(m=>m.Definition.Id==s.Id))
+                    .FirstOrDefault(m=>m!=null && m.Available && !m.IsReplay);
+                Text(card,nextPlayable!=null
+                    ? "NEXT READY · "+nextPlayable.Definition.Name
+                    : stages.Any(s=>menuView.Missions.Any(m=>m.Definition.Id==s.Id && m.Available))
+                        ? "ALL AVAILABLE ENCOUNTERS CLEARED · REPLAY READY"
+                        : "LOCKED · PROGRESS THROUGH WORLD FIVE TO UNLOCK","hint");
                 Meter(card,clears,stages.Length);
                 foreach(var stage in stages)
                 {
