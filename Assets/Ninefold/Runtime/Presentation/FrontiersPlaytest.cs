@@ -2163,7 +2163,7 @@ namespace Ninefold.Presentation
                 var nextPlayable=stages.Select(s=>menuView.Missions.FirstOrDefault(m=>m.Definition.Id==s.Id))
                     .FirstOrDefault(m=>m!=null && m.Available && !m.IsReplay);
                 Text(card,nextPlayable!=null
-                    ? "NEXT READY · "+nextPlayable.Definition.Name
+                    ? "NEXT READY · "+MissionName(nextPlayable.Definition.Id)
                     : stages.Any(s=>menuView.Missions.Any(m=>m.Definition.Id==s.Id && m.Available))
                         ? "ALL AVAILABLE ENCOUNTERS CLEARED · REPLAY READY"
                         : "LOCKED · PROGRESS THROUGH WORLD FIVE TO UNLOCK","hint");
