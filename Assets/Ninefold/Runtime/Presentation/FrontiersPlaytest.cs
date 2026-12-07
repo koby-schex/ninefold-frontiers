@@ -475,11 +475,17 @@ namespace Ninefold.Presentation
                 return;
             }
 
+            // The standard first-run experience begins with the expanded
+            // World Five route, not with engineering-fixture missions.
+            // Existing battle/resume and unclaimed rewards always win.
+            bool enterWorldFive = !active && claim == null && !wildlifeStudy;
             string headline = active ? "Return to battle"
                 : claim != null ? "Rewards await"
+                : enterWorldFive ? "Enter World Five"
                 : next != null ? "Continue the journey" : "Choose your mission";
             string detail = active ? MissionName(menuView.Resume.MissionId) + " · Checkpoint saved"
                 : claim != null ? CampaignName(claim) + " · Ready to claim"
+                : enterWorldFive ? "The Fractured Meridian · Begin the World Five campaign."
                 : next != null ? CampaignName(next.CampaignId) + " · " + MissionName(next.Definition.Id)
                 : "Choose a campaign, or enter a quick encounter.";
             Text(panel, headline, "home-title").AddToClassList("game-lobby-title");
@@ -498,6 +504,11 @@ namespace Ninefold.Presentation
             {
                 actionLabel = "COLLECT REWARDS";
                 main = Button(panel, "", () => ReviewCampaignClaim(claim));
+            }
+            else if (enterWorldFive)
+            {
+                actionLabel = "BEGIN WORLD FIVE CAMPAIGN";
+                main = Button(panel, "", OpenWildlifeFromHome);
             }
             else if (next != null)
             {
@@ -522,21 +533,23 @@ namespace Ninefold.Presentation
                     : () => SelectMission("fixture-mixed"));
             secondary.AddToClassList("home-quick-link");
             secondary.AddToClassList("game-lobby-secondary");
-            // Always leave this destination tappable. A saved-battle lock must
-            // explain itself instead of silently presenting a dead button.
-            // When selection is available, take the player DIRECTLY to the
-            // six-mission campaign path, not back to the same Home screen.
+            // A clear first-play route uses the existing 100-mission
+            // profile, rather than requiring players to discover it through
+            // the short prototype first. All profiles remain isolated.
+            if (wildlifeStudy && !active)
+            {
+                var missions = Button(panel,
+                    "VIEW WORLD FIVE CAMPAIGN PATH  ›",
+                    () => Navigate(Page.Battles));
+                missions.AddToClassList("home-quick-link");
+                missions.AddToClassList("world-five-playtest-entry");
+            }
+            // Secondary opt-in paths stay available for targeted regression
+            // testing, but no longer masquerade as the recommended entry.
             var switchMode = Button(panel,
                 worldFiveSlice ? "RETURN TO ORIGINAL PLAYTEST  ›" : "TRY WORLD FIVE MISSIONS 001–010  ›",
                 OpenCampaignPrototypeFromHome);
-            if (worldFiveSlice && !wildlifeStudy)
-            {
-                var wildlife=Button(panel,"WORLD FIVE CAMPAIGN · MISSIONS 1–100  ›",
-                    OpenWildlifeFromHome);
-                wildlife.AddToClassList("home-quick-link");
-                wildlife.tooltip="Continue the full World Five route, including the new escalation chapter. Existing native ecology progress is preserved.";
-            }
-            if (worldFiveSlice && !varietyStudy)
+             if (worldFiveSlice && !varietyStudy)
             {
                 var variety = Button(panel,"TRY WORLD FIVE MISSIONS 11–14  ›",
                     OpenEncounterVarietyFromHome);
@@ -558,6 +571,18 @@ namespace Ninefold.Presentation
             if (menuView.Phase == MissionFlowPhase.Battle)
                 Text(panel, "To switch playtest campaigns, finish your saved encounter first.",
                     "home-status").AddToClassList("game-lobby-assurance");
+            if (!active)
+            {
+                var orientation = new VisualElement();
+                orientation.AddToClassList("playtest-guide-panel");
+                panel.Add(orientation);
+                Text(orientation,"FIRST EXPEDITION · PLAYTEST GUIDE","eyebrow");
+                Text(orientation,"1 · Enter World Five   2 · Deploy a squad   3 · Complete an objective   4 · Inspect your units","detail");
+                var guide=Button(orientation,"OPEN QUICK GUIDE  ›",
+                    () => Navigate(Page.Settings));
+                guide.AddToClassList("home-quick-link");
+                guide.AddToClassList("playtest-guide-link");
+            }
             if (active)
                 Text(panel, "Campaigns and Units can be explored while your battle is saved.",
                     "home-status").AddToClassList("game-lobby-assurance");
@@ -2080,6 +2105,7 @@ namespace Ninefold.Presentation
             Text(intro,"BEYOND THE CAMPAIGN","eyebrow");
             Text(intro,"Missions","display-title");
             Text(intro,"Different ways to explore the Ninefold, sharing combat, roster ownership and progression.","detail");
+            Text(intro,"START HERE · Play World Five campaign missions first. Horde opens a continuous six-wave defense; Pathweave records lasting route decisions; World Collision unlocks after campaign completion.","hint");
             if(!wildlifeStudy)
             {
                 Text(intro,"Open the full World Five campaign profile to access the new playable mode pilots. Existing saves remain in that profile.","hint");
@@ -2163,6 +2189,25 @@ namespace Ninefold.Presentation
             Text(help, "Tap the field to move. Tap a unit once to inspect it; double-tap an enemy for a normal attack. Choose Ability or Ult for special attacks. Tap gold objectives to interact when in reach. Use END when finished.", "detail");
             Text(help, "Long moves stop at your remaining movement allowance. Walls, units and arena boundaries still limit valid destinations.", "detail");
             Text(help, "Cyan units are allies; red units are enemies. Gold marks objectives and valid targets. Striped ground costs extra movement.", "detail");
+            var journey=Card(parent,"playtest-guide-card");
+            Text(journey,"YOUR FIRST EXPEDITION","eyebrow");
+            Text(journey,"01 · Enter the World Five 100-mission route from Home. This opens its own profile without deleting earlier saves.","detail");
+            Text(journey,"02 · Open a mission briefing, choose your available squad, then Deploy. Select an ally or enemy once to inspect; double-tap an enemy to attack.","detail");
+            Text(journey,"03 · Complete the objective, claim rewards, and view your unit models and upgrades in Units.","detail");
+            Text(journey,"04 · Visit Missions for Horde, Pathweave and World Collision. Some modes are locked until you progress.","detail");
+            Text(journey,"05 · If something breaks, open Playtest Tools below and copy diagnostics. Note the mission, action and expected result.","detail");
+            if (menuView.Phase == MissionFlowPhase.Selection)
+            {
+                var start=Button(journey,
+                    wildlifeStudy?"VIEW WORLD FIVE CAMPAIGNS  ›":"START WORLD FIVE CAMPAIGN  ›",
+                    wildlifeStudy?(Action)(()=>Navigate(Page.Battles)):OpenWildlifeFromHome);
+                start.AddToClassList("primary");
+                var extra=Button(journey,"VIEW EXTRA MODES  ›",
+                    ()=>Navigate(Page.OtherModes));
+                extra.AddToClassList("campaign-choice-secondary");
+            }
+            else
+                Text(journey,"Your current battle or reward is saved. Finish or claim it before switching playtest profiles.","hint");
             // Diagnostics are useful in testing, but should never dominate
             // the default consumer-facing Settings experience.
             var tools = Card(parent, "shell-diagnostics-card");
