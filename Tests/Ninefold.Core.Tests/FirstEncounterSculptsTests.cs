@@ -28,6 +28,8 @@ internal static partial class Program
             RosterMotion);
         yield return ("Six Ashbound quiet poses have unique bounded behavior and exact neutral rest",
             RosterQuietMotion);
+        yield return ("Layered World Five combat visual envelopes preserve windup, impact and exact neutral recovery",
+            BattleMotionLayers214);
         yield return ("Six Ashbound body fields preserve distinct bounded source anatomy, face clearance and motion bones",
             RosterSurfacePlanes);
         yield return ("All eight World Five enemies and wildlife have measurable native model bounds and material coverage",
@@ -257,6 +259,40 @@ internal static partial class Program
         if(S.TorsoWidth(S.Enemy.AnchorWrecker)<=S.TorsoWidth(S.Enemy.PartedStriker)||
             S.TorsoWidth(S.Enemy.AfterechoSeer)>=S.TorsoWidth(S.Enemy.RiftForager))
             throw new Exception("Distinct torso profile lost.");
+    }
+
+    private static void BattleMotionLayers214()
+    {
+        var still=WorldFiveMotionLayers214.Sample(.35f,false);
+        Equal(0f,still.Anticipation);Equal(0f,still.FollowThrough);
+        Equal(0f,still.Recovery);
+        var start=WorldFiveMotionLayers214.Sample(0f,true);
+        var end=WorldFiveMotionLayers214.Sample(1f,true);
+        Equal(0f,start.Anticipation);Equal(0f,start.FollowThrough);
+        Equal(0f,start.Recovery);
+        if(Math.Abs(end.Anticipation)>.00001f||
+           Math.Abs(end.FollowThrough)>.00001f||
+           Math.Abs(end.Recovery)>.00001f)
+            throw new Exception("Motion layers did not settle back to exact visual rest.");
+        var brace=WorldFiveMotionLayers214.Sample(.40f,true);
+        var impact=WorldFiveMotionLayers214.Sample(.55f,true);
+        var follow=WorldFiveMotionLayers214.Sample(.78f,true);
+        var recover=WorldFiveMotionLayers214.Sample(.86f,true);
+        if(brace.Anticipation<.8f||impact.Anticipation<.9f||
+           follow.FollowThrough<.9f||recover.Recovery<.8f)
+            throw new Exception("Timed attack windup, follow-through or delayed recovery missing.");
+        for(int i=0;i<=100;i++)
+        {
+            float t=i/100f;
+            var layers=WorldFiveMotionLayers214.Sample(t,true);
+            foreach(float n in new[]{layers.Anticipation,layers.FollowThrough,layers.Recovery})
+                if(!float.IsFinite(n)||n<-.00001f||n>1.00001f)
+                    throw new Exception("Nonfinite or out-of-bounds motion layer.");
+        }
+        bool threw=false;
+        try{WorldFiveMotionLayers214.Sample(float.NaN,true);}
+        catch(ArgumentOutOfRangeException){threw=true;}
+        Equal(true,threw);
     }
 
     private static void RosterQuietMotion()
