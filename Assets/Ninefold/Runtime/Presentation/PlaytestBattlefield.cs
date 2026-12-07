@@ -1416,7 +1416,7 @@ namespace Ninefold.Presentation
                     pulse.AbilityEffect.Health.HealthBefore;
                 bool statusCue=pulse?.AbilityEffect?.Status?.Applies==true;
                 float cameraWeight=recoveryCue?0f:
-                    statusCue && pulse?.AbilityEffect?.Health==null?.017f:.042f;
+                    statusCue && pulse?.AbilityEffect?.Health==null ? .017f : .042f;
                 cameraImpulse = pulse == null ? Vector2.zero :
                     new Vector2(Mathf.Sin(strike*31f),Mathf.Cos(strike*24f)) *
                     (cameraWeight*impactEnvelope);
