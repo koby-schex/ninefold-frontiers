@@ -1,0 +1,119 @@
+/*
+ * FRONTIERS — Premium UI Refinement 223
+ * Touch-first squad, results and help clarity; builds on PlayerShell220.
+ * Decorative only: no gameplay state or hit-test geometry changes.
+ */
+.root.player-experience-mode .team-summary {
+    background-color: rgba(18, 31, 36, 0.97);
+    border-width: 1px;
+    border-color: rgba(212, 183, 130, 0.46);
+    border-left-width: 3px;
+    border-left-color: rgb(218, 184, 126);
+    padding: 15px;
+    margin-bottom: 12px;
+}
+.root.player-experience-mode .team-summary .section {
+    color: rgb(245, 238, 221);
+    font-size: 17px;
+    -unity-text-align: middle-left;
+}
+.root.player-experience-mode #safe-area Button.game-button.squad-help-toggle-223,
+.root.player-experience-mode #safe-area Button.game-button.results-disclosure-223 {
+    min-height: 45px;
+    margin-top: 8px;
+    margin-bottom: 9px;
+    border-width: 1px;
+    border-color: rgba(201, 174, 129, 0.34);
+    background-color: rgba(22, 32, 38, 0.92);
+    color: rgb(228, 205, 164);
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+.root.player-experience-mode .squad-guidance-223 {
+    background-color: rgba(14, 23, 29, 0.92);
+    border-left-width: 2px;
+    border-left-color: rgba(189, 160, 118, 0.7);
+    padding: 11px 12px;
+    margin-bottom: 11px;
+}
+.root.player-experience-mode .roster-entry {
+    margin-bottom: 9px;
+    padding: 12px 10px;
+    border-width: 1px;
+    border-color: rgba(173, 164, 148, 0.24);
+    background-color: rgba(17, 28, 34, 0.94);
+}
+.root.player-experience-mode #safe-area Button.game-button.squad-card.selected {
+    border-left-width: 3px;
+    border-left-color: rgb(224, 187, 117);
+    background-color: rgba(43, 44, 39, 0.91);
+}
+.root.player-experience-mode .deploy-dock {
+    background-color: rgba(12, 23, 30, 0.98);
+    border-top-width: 1px;
+    border-top-color: rgba(222, 191, 139, 0.55);
+    padding: 13px;
+}
+.root.player-experience-mode .result-summary {
+    background-color: rgba(20, 32, 37, 0.96);
+    border-width: 1px;
+    border-color: rgba(204, 172, 119, 0.50);
+    padding: 19px 16px;
+}
+.root.player-experience-mode .result-summary.defeat-summary {
+    border-color: rgba(173, 114, 102, 0.55);
+}
+.root.player-experience-mode .result-summary .display-title {
+    font-size: 34px;
+    color: rgb(253, 244, 223);
+    letter-spacing: 2px;
+}
+.root.player-experience-mode .result-rewards,
+.root.player-experience-mode .result-next,
+.root.player-experience-mode .reward-unit-progress {
+    background-color: rgba(17, 29, 35, 0.95);
+    border-width: 1px;
+    border-color: rgba(192, 169, 130, 0.27);
+    padding: 14px 13px;
+    margin-bottom: 10px;
+}
+.root.player-experience-mode .result-reward-row {
+    min-height: 47px;
+    align-items: center;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(193, 178, 154, 0.13);
+}
+.root.player-experience-mode .reward-amount {
+    color: rgb(230, 199, 145);
+    font-size: 19px;
+}
+.root.player-experience-mode .results-shortcuts-223 {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    margin-top: 12px;
+}
+.root.player-experience-mode #safe-area Button.game-button.results-shortcut-223 {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    min-height: 46px;
+    margin-left: 2px;
+    margin-right: 2px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    background-color: rgba(32, 40, 44, 0.91);
+    color: rgb(226, 209, 179);
+    border-width: 1px;
+    border-color: rgba(192, 167, 125, 0.36);
+}
+.root.player-experience-mode #safe-area Button.game-button.results-retry-223 {
+    min-height: 47px;
+    border-width: 1px;
+    border-color: rgba(198, 168, 118, 0.7);
+}
+.root.player-experience-mode .playtest-guide-card,
+.root.player-experience-mode .shell-settings-card {
+    background-color: rgba(18, 29, 35, 0.94);
+    border-color: rgba(199, 172, 131, 0.29);
+}
