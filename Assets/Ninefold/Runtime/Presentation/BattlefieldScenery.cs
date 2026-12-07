@@ -14,11 +14,15 @@ namespace Ninefold.Presentation
     internal sealed class BattlefieldScenery : IDisposable
     {
         public int MeshCount=>meshes.Count;
+        // The environment layer borrows these existing materials, avoiding
+        // new per-map shader instances or any changed collider geometry.
+        public Material ExteriorShelfMaterial=>palette[(int)Plan.Surface.FarShelf];
+        public Material ExteriorHazeMaterial=>palette[(int)Plan.Surface.FarHaze];
         private readonly List<Mesh> meshes=new List<Mesh>();
         private readonly Material[] palette=new Material[Enum.GetValues(typeof(Plan.Surface)).Length];
         private readonly Texture2D mineral,normal;
         private readonly Material floorSurface,coverSurface;
-        private Color restingThreads;
+        private Color restingThreads,restingSlowEdge,restingOuterRidge;
         private bool hasScene;
         private static Color ColorOf(N p)=>new Color(p.X,p.Y,p.Z,1);
         private static Vector3 Vec(N p)=>new Vector3(p.X,p.Y,p.Z);
@@ -113,11 +117,29 @@ namespace Ninefold.Presentation
         {
             ClearMeshes();
             for(int i=0;i<palette.Length;i++)palette[i].color=ColorOf(scene.Palette[i]);
+            // Mood-aware contrast from the existing authored palette: seam
+            // and crown highlights stand apart from rock and cover without
+            // recoloring a unit, gameplay marker or named canon location.
+            if(scene.Mood!=Plan.Mood.Neutral)
+            {
+                var fill=ColorOf(scene.Fill);
+                var crown=palette[(int)Plan.Surface.CoverCrown];
+                crown.color=Color.Lerp(crown.color,fill,.15f);
+                var outer=palette[(int)Plan.Surface.OuterRidge];
+                outer.color=Color.Lerp(outer.color,fill,.10f);
+                var slowEdge=palette[(int)Plan.Surface.SlowEdge];
+                slowEdge.color=Color.Lerp(slowEdge.color,fill,.18f);
+                var shelf=palette[(int)Plan.Surface.FarShelf];
+                shelf.color=Color.Lerp(shelf.color,fill,.13f);
+            }
             floorSurface.color=ColorOf(scene.Palette[(int)Plan.Surface.Floor]);
             coverSurface.color=ColorOf(scene.Palette[(int)Plan.Surface.Cover]);
             floorSurface.mainTexture=mineral;coverSurface.mainTexture=mineral;
             floorSurface.mainTextureScale=Vector2.one;coverSurface.mainTextureScale=Vector2.one;
-            restingThreads=palette[(int)Plan.Surface.Threads].color;hasScene=true;
+            restingThreads=palette[(int)Plan.Surface.Threads].color;
+            restingSlowEdge=palette[(int)Plan.Surface.SlowEdge].color;
+            restingOuterRidge=palette[(int)Plan.Surface.OuterRidge].color;
+            hasScene=true;
             foreach(var source in scene.Meshes)
             {
                 if(source.Vertices.Count==0)continue;
@@ -151,8 +173,16 @@ namespace Ninefold.Presentation
         }
         public void Animate(float time)
         {
-            if(hasScene)palette[(int)Plan.Surface.Threads].color=Color.Lerp(restingThreads,
-                Color.white,.022f+.012f*Mathf.Sin(time*.70f));
+            if(!hasScene)return;
+            // Multiple slow, unsynchronized environment rhythms make
+            // the terrain feel active even while the player's turn is idle.
+            // Color changes share pooled materials and allocate no objects.
+            palette[(int)Plan.Surface.Threads].color=Color.Lerp(
+                restingThreads,Color.white,.065f+.045f*Mathf.Sin(time*.64f));
+            palette[(int)Plan.Surface.SlowEdge].color=Color.Lerp(
+                restingSlowEdge,Color.white,.018f+.018f*Mathf.Sin(time*.41f+1.7f));
+            palette[(int)Plan.Surface.OuterRidge].color=Color.Lerp(
+                restingOuterRidge,Color.white,.009f+.009f*Mathf.Sin(time*.27f+2.1f));
         }
         private void ClearMeshes(){foreach(var mesh in meshes)Object.Destroy(mesh);meshes.Clear();hasScene=false;}
         public void Dispose()
