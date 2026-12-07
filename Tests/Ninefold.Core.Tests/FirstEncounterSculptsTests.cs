@@ -30,6 +30,8 @@ internal static partial class Program
             RosterQuietMotion);
         yield return ("Layered World Five combat visual envelopes preserve windup, impact and exact neutral recovery",
             BattleMotionLayers214);
+        yield return ("Paused and unfocused mobile sessions recover once, after both foreground signals return",
+            PlaytestForegroundRecovery217);
         yield return ("Six Ashbound body fields preserve distinct bounded source anatomy, face clearance and motion bones",
             RosterSurfacePlanes);
         yield return ("All eight World Five enemies and wildlife have measurable native model bounds and material coverage",
@@ -259,6 +261,36 @@ internal static partial class Program
         if(S.TorsoWidth(S.Enemy.AnchorWrecker)<=S.TorsoWidth(S.Enemy.PartedStriker)||
             S.TorsoWidth(S.Enemy.AfterechoSeer)>=S.TorsoWidth(S.Enemy.RiftForager))
             throw new Exception("Distinct torso profile lost.");
+    }
+
+    private static void PlaytestForegroundRecovery217()
+    {
+        var initially=PlaytestResumeGate217.Evaluate(false,false,true,false);
+        Equal(false,initially.Suspended);
+        Equal(false,initially.Restore);
+        // Pause and focus may arrive in either order; neither may
+        // reload while the other still says the game is backgrounded.
+        var paused=PlaytestResumeGate217.Evaluate(false,true,true,false);
+        Equal(true,paused.Suspended);
+        Equal(false,paused.Restore);
+        var unfocused=PlaytestResumeGate217.Evaluate(true,true,false,true);
+        Equal(true,unfocused.Suspended);
+        Equal(false,unfocused.Restore);
+        var stillPaused=PlaytestResumeGate217.Evaluate(true,true,true,true);
+        Equal(true,stillPaused.Suspended);
+        Equal(false,stillPaused.Restore);
+        var resume=PlaytestResumeGate217.Evaluate(true,false,true,true);
+        Equal(false,resume.Suspended);
+        Equal(true,resume.Restore);
+        Equal(false,PlaytestResumeGate217.Evaluate(false,false,true,false).Restore);
+        // Focus-first interruption behaves the same as pause-first.
+        var focusLost=PlaytestResumeGate217.Evaluate(false,false,false,false);
+        Equal(true,focusLost.Suspended);
+        Equal(true,PlaytestResumeGate217.Evaluate(true,false,true,true).Restore);
+        // No snapshot reload is triggered on an ordinary non-interrupted
+        // focus callback or without a pending foreground restore.
+        Equal(false,PlaytestResumeGate217.Evaluate(false,false,true,true).Restore);
+        Equal(false,PlaytestResumeGate217.Evaluate(true,false,true,false).Restore);
     }
 
     private static void BattleMotionLayers214()
