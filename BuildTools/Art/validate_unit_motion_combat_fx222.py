@@ -24,9 +24,10 @@ require("animator.applyRootMotion = false;" in motion and
         "Art motion must never move actors or remove authored Animator support")
 require("public void Tick(float unscaledTime)" in motion and
         "public void PosePlayback(float movementTime,float strike," in motion and
-        "float lift=moving?" in motion and
+        "float footfall=moving?" in motion and
         "float recoil=target?" in motion and
-        "float defeat=defeated?" in motion,
+        "float defeat=defeated?" in motion and
+        "float brace=acting?" in motion,
         "All approved prefabs must support idle, move, windup, reaction and defeat motion")
 require("if(!isActionPlayback && pair.Value.Body.activeSelf)" in battle and
         "pair.Value.ModelMotion.Tick(Time.unscaledTime);" in battle and
