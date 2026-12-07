@@ -17,7 +17,7 @@ require("bool newlyDefeated = impactAfter?.Health?.IsDefeated == true &&" in s a
         "Defeat cue must be gated by before/after Core health transition")
 require("if(newlyDefeated) targetToken.ModelMotion?.Fall();" in s and
         "if (newlyDefeated && pulse?.TargetId == before.Id)" in s and
-        "float dead=newlyDefeated && target?strike:0f;" in s,
+        "float dead=newlyDefeated && isImpactTarget?strike:0f;" in s,
         "Prefab, procedural and bonded visuals must all avoid replaying old defeats")
 require("if (!healing)" in s and
         "impactShardRenderers[i].sharedMaterial = burstMaterial;" in s and
