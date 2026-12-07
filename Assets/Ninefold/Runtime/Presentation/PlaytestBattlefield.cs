@@ -72,7 +72,7 @@ namespace Ninefold.Presentation
         private readonly PlayableBondBattleArt playableBonds;
         private string drawnSceneStudy = "none";
         public string SceneryStatus => terrain == null ? "not built (open a battle)" :
-            "terrain art 02 | " + drawnSceneStudy + " | batched terrain meshes: " + scenery.MeshCount +
+            "terrain art 03 | " + drawnSceneStudy + " | batched terrain meshes: " + scenery.MeshCount +
             " | visible: " + world.activeInHierarchy;
         private string drawnAttempt;
         private bool playableBondScope;
@@ -513,12 +513,20 @@ namespace Ninefold.Presentation
             drawnSceneStudy=scene.Mood+" · "+scene.Seed.ToString("X8");
             camera.backgroundColor=new Color(scene.Sky.X,scene.Sky.Y,scene.Sky.Z);
             var fill=new Color(scene.Fill.X,scene.Fill.Y,scene.Fill.Z);
-            battlefieldKey.color=Color.Lerp(fill,Color.white,.28f);
-            battlefieldKey.intensity=scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?1.15f:1.23f;
-            battlefieldKey.transform.localRotation=Quaternion.Euler(52f,
+            battlefieldKey.color=Color.Lerp(fill,Color.white,.17f);
+            // Terrain moods now produce distinct but playable key/fill.
+            // Enemy and objective colors remain unchanged for legibility.
+            battlefieldKey.intensity=scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?1.34f:
+                scene.Mood==BattlefieldArtPlan.Mood.MineralBasin?1.09f:
+                scene.Mood==BattlefieldArtPlan.Mood.Neutral?1.23f:1.19f;
+            battlefieldKey.transform.localRotation=Quaternion.Euler(
+                scene.Mood==BattlefieldArtPlan.Mood.MineralBasin?61f:49f,
                 scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?-26f:-43f,0f);
             foreach (var label in objectiveLabels.Values) label.RemoveFromHierarchy();
             objectiveLabels.Clear(); objectivePositions.Clear(); objectiveVisuals.Clear();
+            // Decorative meshes are owned by the active environment;
+            // release them on each encounter change, not only on exit.
+            ambientField?.Dispose();
             ambientField=null;
             if (terrain != null) { terrain.SetActive(false); Object.Destroy(terrain); }
             terrain = new GameObject("Authored arena"); terrain.transform.SetParent(world.transform,false);
@@ -534,7 +542,8 @@ namespace Ninefold.Presentation
             if(BattlefieldArtPlan.IsWorldFive(missionId,environmentKey))
                 ambientField=WorldFiveSceneryKit.CreateAmbientField(
                     terrain.transform,scene,Vector(map.Bounds.Min),
-                    Vector(map.Bounds.Max),trim);
+                    Vector(map.Bounds.Max),trim,
+                    scenery.ExteriorShelfMaterial,scenery.ExteriorHazeMaterial);
             // Secure and extraction are AREAS, not point interactions.
             // Previously the renderer only emitted Interaction markers, leaving
             // Mission 004's real Secure zone entirely invisible.
@@ -1512,7 +1521,8 @@ namespace Ninefold.Presentation
             world.SetActive(false); camera.enabled = true; camera.rect = new Rect(0, 0, 1, 1);
         }
         public static Vector3 Vector(FieldPoint p) => new Vector3((float)p.X, (float)p.Y, (float)p.Z);
-        public void Dispose() { scenery.Dispose(); Object.Destroy(world);
+        public void Dispose() { ambientField?.Dispose(); ambientField=null;
+            scenery.Dispose(); Object.Destroy(world);
             playableBonds.Dispose();
             foreach(var organicMesh in organicMeshes) Object.Destroy(organicMesh);
             organicMeshes.Clear();
