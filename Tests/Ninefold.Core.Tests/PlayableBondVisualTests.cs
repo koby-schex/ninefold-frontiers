@@ -36,6 +36,8 @@ internal static partial class Program
             PlayableExpandedWorldFiveRelief);
         yield return ("World Five quality-pass anatomy keeps discernible primary planes and immutable protected pieces",
             PlayableQuality211);
+        yield return ("World Five structural pass retains legless Vaskel, eight-support Tervan and protected existing source attachments",
+            PlayableStructural212);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -250,6 +252,35 @@ internal static partial class Program
             if(changed<minimum || normalChanged<minimum)
                 throw new Exception(kind+" no measurable source geometry sculpt work applied");
         }
+    }
+
+    private static void PlayableStructural212()
+    {
+        var n=Vector3.UnitX;
+        var crescent=new Vector3(.16f,1.12f,-.24f);
+        var counterweight=new Vector3(-.10f,.80f,0f);
+        var body=new Vector3(0f,1.25f,0f);
+        float vortex=Vector3.Distance(crescent,
+            PlayableBondSculptFinish.RefinePosition(R.Bond.Riftwalker,
+                "Vaskel_CrescentTorso",crescent,n));
+        float rear=Vector3.Distance(counterweight,
+            PlayableBondSculptFinish.RefinePosition(R.Bond.Riftwalker,
+                "Vaskel_Counterweight",counterweight,n));
+        float mass=Vector3.Distance(body,
+            PlayableBondSculptFinish.RefinePosition(R.Bond.Burdenbeast,
+                "Tervan_Torso",body,n));
+        if(vortex<.019f || rear<.005f || mass<.009f)
+            throw new Exception("Vaskel / Tervan source structure lost discernible supporting volumes.");
+        foreach(var value in new[]{vortex,rear,mass})
+            if(value>.060f || !float.IsFinite(value))
+                throw new Exception("Unbounded Vaskel / Tervan structural source refinement.");
+        foreach(var kind in new[]{R.Bond.Riftwalker,R.Bond.Burdenbeast})
+        foreach(var part in new[]{"Avarin_Torso","VeilHarness_Regulator",
+            "Ilyth_Limb_L_Fore","Olyra_Core","Olyra_Lobe_0","Vaskel_Foot",
+            "Tervan_ContactHeel_L0"})
+            Equal(body,PlayableBondSculptFinish.RefinePosition(kind,part,body,n));
+        Equal(0,R.Limbs(R.Bond.Riftwalker));
+        Equal(8,R.Limbs(R.Bond.Burdenbeast));
     }
 
     private static void PlayableQuality211()
