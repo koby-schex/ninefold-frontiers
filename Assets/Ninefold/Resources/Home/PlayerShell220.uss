@@ -1,0 +1,146 @@
+/*
+ * FRONTIERS — Player Shell 220
+ * A restrained gold / parchment / cool-mineral visual identity.
+ * The player-facing menu layer is intentionally independent of encounter
+ * art, Core save data, Unity mesh materials and tactical hit targets.
+ * Loaded last so older overlapping prototype styles do not reclaim priority.
+ */
+
+.root.player-experience-mode .fixture-note {
+    display: none;
+}
+.root.primary-tab-mode .shell-tab-hero {
+    min-height: 120px;
+    max-height: 120px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(211, 179, 124, 0.65);
+    background-color: rgba(15, 24, 28, 0.58);
+}
+.root.primary-tab-mode .shell-tab-hero-copy {
+    min-height: 98px;
+    padding: 12px 18px 12px 18px;
+    background-color: rgba(9, 17, 22, 0.70);
+}
+.root.primary-tab-mode .shell-tab-eyebrow {
+    color: rgb(198, 180, 147);
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+.root.primary-tab-mode .shell-tab-title {
+    color: rgb(251, 243, 224);
+    font-size: 26px;
+    letter-spacing: 1px;
+}
+.root.primary-tab-mode .shell-tab-subtitle {
+    color: rgb(182, 192, 199);
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+.root.player-experience-mode.primary-tab-mode.native-screen-mode .page-scroll {
+    background-color: rgba(10, 18, 24, 0.88);
+    padding-left: 16px;
+    padding-right: 16px;
+}
+.root.player-experience-mode .campaign-choice {
+    border-width: 1px;
+    border-color: rgba(181, 159, 118, 0.29);
+    border-left-width: 2px;
+    border-left-color: rgba(198, 167, 115, 0.75);
+    background-color: rgba(18, 29, 34, 0.95);
+    padding: 15px 13px;
+    margin-bottom: 10px;
+}
+.root.player-experience-mode .campaign-choice-featured {
+    background-color: rgba(28, 37, 39, 0.97);
+    border-left-color: rgb(222, 188, 127);
+}
+.root.player-experience-mode .campaign-choice .section {
+    color: rgb(245, 235, 216);
+}
+.root.player-experience-mode .campaign-choice .detail,
+.root.player-experience-mode .other-modes-overview .detail {
+    color: rgb(207, 212, 211);
+}
+.root.player-experience-mode #safe-area Button.game-button.mode-primary-220 {
+    min-height: 54px;
+    margin-top: 12px;
+    border-width: 1px;
+    border-color: rgb(208, 177, 122);
+    background-color: rgb(50, 54, 50);
+    color: rgb(252, 241, 219);
+    -unity-font-style: bold;
+}
+.root.player-experience-mode #safe-area Button.game-button.mode-primary-220:hover {
+    background-color: rgb(66, 65, 55);
+}
+.root.player-experience-mode #safe-area Button.game-button.mode-disclosure-220 {
+    min-height: 44px;
+    margin-top: 7px;
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(191, 171, 135, 0.30);
+    background-color: rgba(26, 35, 40, 0.72);
+    color: rgb(203, 191, 168);
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+.root.player-experience-mode .mode-stage-list-220 {
+    padding: 9px 9px 12px 9px;
+    margin-top: 8px;
+    background-color: rgba(12, 21, 27, 0.95);
+    border-left-width: 1px;
+    border-left-color: rgba(185, 160, 126, 0.50);
+}
+.root.player-experience-mode .mode-stage-row-220 {
+    min-height: 32px;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 3px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(195, 185, 168, 0.09);
+}
+.root.player-experience-mode .other-modes-overview {
+    background-color: rgba(16, 26, 31, 0.94);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(199, 170, 126, 0.35);
+    padding: 14px;
+    margin-bottom: 12px;
+}
+.root.player-experience-mode #safe-area .navigation.unified-navigation {
+    border-top-color: rgba(213, 182, 129, 0.45);
+    background-color: rgb(11, 19, 24);
+}
+.root.player-experience-mode #safe-area .navigation.unified-navigation > Button.game-button.unified-nav-button.selected {
+    background-color: rgba(180, 159, 128, 0.12);
+    border-bottom-color: rgb(218, 184, 126);
+}
+.root.player-experience-mode .shell-settings-card,
+.root.player-experience-mode .player-dev-disclosure-220 {
+    padding: 15px 13px;
+    background-color: rgba(18, 29, 34, 0.94);
+    border-width: 1px;
+    border-color: rgba(186, 162, 121, 0.30);
+    margin-bottom: 11px;
+}
+.root.player-experience-mode #safe-area Button.game-button.player-dev-toggle-220 {
+    min-height: 48px;
+    background-color: rgba(27, 36, 40, 0.88);
+    color: rgb(207, 193, 166);
+    border-width: 1px;
+    border-color: rgba(189, 167, 128, 0.35);
+}
+.root.player-experience-mode .playtest-guide-panel {
+    background-color: rgba(14, 23, 29, 0.75);
+    border-top-width: 1px;
+    border-top-color: rgba(196, 170, 128, 0.24);
+    padding: 10px 12px;
+}
+.root.player-experience-mode .playtest-guide-panel .detail {
+    color: rgb(220, 215, 203);
+}
+.root.player-experience-mode #safe-area Button.game-button.playtest-guide-link {
+    min-height: 42px;
+    background-color: rgba(27, 38, 42, 0.68);
+    border-width: 0;
+    color: rgb(217, 196, 161);
+}
