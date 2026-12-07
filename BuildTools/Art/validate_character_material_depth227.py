@@ -50,6 +50,9 @@ require("private static float Height(int x,int y,int size,int variety)" in terra
         "float fracture=variety==1?" in terrain and
         "float basin=variety==2?" in terrain,
         "Region textures must actually differ in microstructure, not just color")
+require("float tilt=variety==1 ? 2f : 1f;" in terrain and
+        "v*67f-u*(variety==1 ? 20f : 41f)" in terrain,
+        "Repeated mineral maps must retain integer-periodic UV frequencies")
 require("scene.Mood==Plan.Mood.DeepFracture" in terrain and
         "scene.Mood==Plan.Mood.MineralBasin" in terrain and
         "scene.Mood==Plan.Mood.Neutral" in plan and
