@@ -703,9 +703,10 @@ namespace Ninefold.Presentation
             // Anticipation is visible on the real connected Ashbound meshes
             // before the committed impact frame; recoil resolves to rest.
             // All unit roots/field positions remain Core-owned.
-            float brace=attacking?
-                Mathf.Sin(Mathf.Clamp01(phase/.55f)*Mathf.PI)*.65f:0f;
-            float lunge=attacking?Mathf.Sin(strike*Mathf.PI):0f;
+            var layers=WorldFiveMotionLayers214.Sample(phase,attacking);
+            float brace=layers.Anticipation*.65f;
+            float lunge=layers.FollowThrough;
+            float recovery=layers.Recovery;
             if(token.OrganicCore!=null)
             {
                 var core=token.OrganicCore;
@@ -713,14 +714,16 @@ namespace Ninefold.Presentation
                 core.localRotation=Quaternion.Euler(
                     (wrecker?-4.4f:castigator?-6.3f:
                         seer?-5.0f:witness?-3.7f:-8f)*lunge+
-                        2.8f*brace+1.7f*gait,
+                        2.8f*brace+1.7f*gait+
+                        recovery*(wrecker?1.7f:2.2f),
                     (moving?3.0f*gait:idle*.8f),1.5f*gait);
                 if(token.OrganicHead!=null)
                     token.OrganicHead.localRotation=Quaternion.Euler(
                         (seer?11f:witness?4f:castigator?8f:5f)*lunge+
                         (seer?-4f:witness?2f:-3f)*brace-2.4f*gait,
                         (seer?-6f:witness?3f:castigator?-4f:-2f)*gait,
-                        idle*(seer?2.4f:witness?1.2f:1.7f)+1.7f*lunge);
+                        idle*(seer?2.4f:witness?1.2f:1.7f)+
+                        1.7f*lunge-recovery*(seer?1.6f:1.2f));
                 if(token.OrganicArmLeft!=null)
                     token.OrganicArmLeft.localRotation=Quaternion.Euler(
                         -gait*14f+lunge*(wrecker?6f:seer?17f:witness?20f:11f)+
@@ -744,8 +747,10 @@ namespace Ninefold.Presentation
                 if(token.OrganicLegRight!=null)
                     token.OrganicLegRight.localPosition=new Vector3(.15f,
                         -.32f+(moving?Mathf.Max(0,-gait)*.038f:0),-.02f);
-                lunge+=brace*.45f;
-                PoseAshboundDistal(token,gait,lunge,0f,0f);
+                float distalAction=lunge+brace*.45f;
+                // The delayed recoil does not produce a second hit; it
+                // simply returns the attached right/left anatomy to rest.
+                PoseAshboundDistal(token,gait,distalAction,0f,0f);
                 return;
             }
             foreach(Transform part in token.Body.transform)

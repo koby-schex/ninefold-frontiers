@@ -33,20 +33,23 @@ namespace Ninefold.Presentation
             {
                 bool stalker=Kind==Sculpt.Enemy.Seamstalker;
                 float elapsed=moving?phase*(stalker?16f:21f):0f;
-                float thrust=attacking?Mathf.Sin(Mathf.Clamp01(strike)*Mathf.PI):0f;
+                var layers=WorldFiveMotionLayers214.Sample(phase,attacking);
+                float thrust=layers.FollowThrough;
+                float recovery=layers.Recovery;
                 // World Five native wildlife remains grounded while the
                 // connected weighted torso prepares to strike. The authored
                 // gameplay target and collision geometry never move.
-                float brace=attacking?
-                    Mathf.Sin(Mathf.Clamp01(phase/.55f)*Mathf.PI)*.55f:0f;
+                float brace=layers.Anticipation*.55f;
                 float breath=idle?Mathf.Sin(phase)*.65f:0f;
                 Bones[0].localRotation=Quaternion.Euler(
                     (moving?1.5f*Mathf.Sin(elapsed*2):0f)-
-                    thrust*(stalker?7f:4f)+brace*(stalker?4f:2.5f),
+                    thrust*(stalker?7f:4f)+brace*(stalker?4f:2.5f)+
+                    recovery*(stalker?2.2f:1.3f),
                     0,(moving?Mathf.Sin(elapsed)*1.2f:0f));
                 Bones[0].localScale=new Vector3(1f+breath*.012f,1f+breath*.018f,1f);
                 Bones[1].localRotation=Quaternion.Euler(
-                    -thrust*(stalker?24f:10f)+brace*(stalker?-8f:-5f)+breath,
+                    -thrust*(stalker?24f:10f)+brace*(stalker?-8f:-5f)+
+                    recovery*(stalker?4f:2f)+breath,
                     idle?Mathf.Sin(phase*.6f)*(stalker?4f:2f):0f,0);
                 // Head, mantle and tail do not follow the same phase.
                 // A stalker's long balancing tail reacts more sharply to
@@ -56,7 +59,8 @@ namespace Ninefold.Presentation
                     thrust*(stalker?6f:3f)+balance*(stalker?3f:1.8f),
                     moving?balance*(stalker?15f:9f):breath*4f+
                     brace*(stalker?3f:2f),
-                    hitlessCounterturn(thrust,stalker));
+                    hitlessCounterturn(thrust,stalker)+
+                    recovery*(stalker?1.8f:-1.2f));
                 // Alternating tripods: left front/rear and right middle,
                 // then right front/rear and left middle. Two-joint legs
                 // deform the continuous actual mesh, rather than moving
@@ -68,8 +72,12 @@ namespace Ninefold.Presentation
                     float offset=((pair%2==0)==(side<0))?0f:Mathf.PI;
                     float wave=moving?Mathf.Sin(elapsed+offset):0f;
                     float lift=Mathf.Max(0,wave);
+                    // Original alternating tripod stays authoritative;
+                    // anticipation braces front contacts while recovery
+                    // counterbalances the rear, with no new joint or foot.
                     float support=pair==0?
-                        thrust*(stalker?11f:5f)+brace*(stalker?5f:3f):0f;
+                        thrust*(stalker?11f:5f)+brace*(stalker?5f:3f):
+                        pair==2?recovery*(stalker?3f:2f):0f;
                     Bones[3+limb*2].localRotation=Quaternion.Euler(
                         wave*(stalker?19f:14f)-support,0,side*lift*3f);
                     Bones[4+limb*2].localRotation=Quaternion.Euler(

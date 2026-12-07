@@ -291,18 +291,21 @@ namespace Ninefold.Core.Content
                 // Only Vaskel has this joint. The counterweight follows a
                 // slow gliding yaw, with stronger opposing attack recovery;
                 // it is not a third leg or grounding appendage.
+                float counterLag=motion*MathF.Sin(phase-.47f);
                 return new BonePose(new Vector3(0,bob*.55f,0),
-                    new Vector3(hit*2f,3.7f*wave*motion+idle*2.5f,
-                        -effort*6.5f));
+                    new Vector3(hit*2f,3.7f*wave*motion+idle*2.5f+
+                        counterLag*1.1f,
+                        -effort*6.5f+counterLag*.8f));
             }
             if(rift&&b==Body)
             {
                 // Actual legless source body: bounded levitation and tilt.
                 // No contact point, creature locomotor limb, or floor IK.
                 float hover=(.009f*idle+.011f*motion*MathF.Sin(phase))*height;
+                float gliding=motion*MathF.Sin(phase-.23f);
                 return new BonePose(new Vector3(0,hover,0),
-                    new Vector3(-effort*3.5f,2f*wave*motion,
-                        hit*3.5f+idle*.7f));
+                    new Vector3(-effort*3.5f+gliding*.7f,2f*wave*motion,
+                        hit*3.5f+idle*.7f+gliding*.55f));
             }
             if(plan.Kind==Bond.LivingVeil&&b==Body)
             {
@@ -311,24 +314,30 @@ namespace Ninefold.Core.Content
                 // unchanged homologous lobe meshes and existing shelter morph.
                 float buoyancy=height*(.005f*idle+
                     .006f*motion*MathF.Sin(phase*.65f));
+                float trailing=motion*MathF.Sin(phase*.65f-.42f);
                 return new BonePose(new Vector3(0,buoyancy,0),
-                    new Vector3(-effort*2.1f,1.2f*wave*motion,
-                        hit*1.9f+idle*.45f));
+                    new Vector3(-effort*2.1f+trailing*.55f,
+                        1.2f*wave*motion,
+                        hit*1.9f+idle*.45f+trailing*.35f));
             }
             if(strider&&b==Body)
             {
                 // Body follows the staggered four contacts instead of
                 // remaining rigid above the independently posed lower legs.
+                float load=motion*MathF.Sin(phase-.32f);
                 return new BonePose(new Vector3(0,bob*.64f,0),
-                    new Vector3(-effort*2.5f+motion*wave*.55f,0,
-                        hit*1.7f+motion*MathF.Sin(phase*2f)*.75f));
+                    new Vector3(-effort*2.5f+motion*wave*.55f+load*.25f,0,
+                        hit*1.7f+motion*MathF.Sin(phase*2f)*.75f+
+                        load*.4f));
             }
             if(burden&&b==Body)
             {
                 // Heavy source-body sway falls behind the staggered eight
                 // support contacts, keeping the platform visually grounded.
+                float delayed=motion*MathF.Sin(phase-.61f);
                 return new BonePose(new Vector3(0,bob*.55f,0),
-                    new Vector3(-effort*1.6f,0,1.1f*wave*motion+hit*2f));
+                    new Vector3(-effort*1.6f+delayed*.45f,0,
+                        1.1f*wave*motion+hit*2f+delayed*.65f));
             }
             if(b==Mantle||b==Head)
             {

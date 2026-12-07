@@ -26,6 +26,8 @@ internal static partial class Program
             PlayableLivingMotion);
         yield return ("Legless Riftwalker glide and Burdenbeast's independent eight-foot support are source-weighted",
             PlayableCreatureMotionProfiles);
+        yield return ("Each bonded species has distinct bounded source-body lag without invented locomotor limbs",
+            PlayableMotionLag214);
         yield return ("Live Vaskel and Tervan sculpt finishing adds bounded real vertex relief without changing canon parts",
             PlayableSculptedGeometry);
         yield return ("Source sculpt relief tapers into anatomical attachment regions without changing partner parts",
@@ -173,6 +175,31 @@ internal static partial class Program
         try{S.ValidateCorrespondence(rest,BondModels[0].Value);}
         catch(InvalidDataException){failed=true;}
         Equal(true,failed);
+    }
+
+    private static void PlayableMotionLag214()
+    {
+        var motion=new HashSet<string>(StringComparer.Ordinal);
+        foreach(R.Bond kind in Enum.GetValues(typeof(R.Bond)))
+        {
+            var plan=R.Build(kind,BondModels[(int)kind].Value);
+            var idle=R.Pose(plan,R.Body,0f,0f,0f,0f,0f,0f);
+            Equal(Vector3.Zero,idle.Translation);Equal(Vector3.Zero,idle.Euler);
+            var body=R.Pose(plan,R.Body,.34f,1f,.45f,.2f,0f,.1f);
+            if(!float.IsFinite(body.Euler.LengthSquared()) ||
+               body.Euler.Length()>40f)
+                throw new Exception(kind+" unbounded delayed body movement");
+            motion.Add(body.Euler.X.ToString("R")+":"+
+                body.Euler.Z.ToString("R"));
+        }
+        if(motion.Count!=4)
+            throw new Exception("Species motion lag collapsed into cloned body profiles.");
+        var rift=R.Build(R.Bond.Riftwalker,BondModels[(int)R.Bond.Riftwalker].Value);
+        Equal(0,R.Limbs(R.Bond.Riftwalker));
+        var tail=R.Pose(rift,R.Tail,.34f,1f,.4f,.1f,0f,0f);
+        var torso=R.Pose(rift,R.Body,.34f,1f,.4f,.1f,0f,0f);
+        if(Math.Abs(tail.Euler.Y-torso.Euler.Y)<.5f)
+            throw new Exception("Vaskel counterweight must trail torso independently.");
     }
 
     private static void PlayableCreatureMotionProfiles()
