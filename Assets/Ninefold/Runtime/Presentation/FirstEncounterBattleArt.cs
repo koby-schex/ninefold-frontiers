@@ -40,27 +40,37 @@ namespace Ninefold.Presentation
                 // connected weighted torso prepares to strike. The authored
                 // gameplay target and collision geometry never move.
                 float brace=layers.Anticipation*.55f;
-                float breath=idle?Mathf.Sin(phase)*.65f:0f;
+                // Species-specific quiet cadence on existing skeletal pivots:
+                // the stalker surveys with short, tense holds; the runner's
+                // fan settles more gradually. No extra joints or limbs.
+                float quiet=idle?Mathf.Sin(phase*(stalker?1.24f:.81f)):0f;
+                float breath=idle?quiet*(stalker?.48f:.74f):0f;
+                float survey=idle?Mathf.Sin(phase*(stalker?.43f:.29f)+
+                    (stalker?.7f:1.4f)):0f;
+                float settle=idle?Mathf.Sin(phase*(stalker?.66f:.38f)-.8f):0f;
                 Bones[0].localRotation=Quaternion.Euler(
                     (moving?1.5f*Mathf.Sin(elapsed*2):0f)-
                     thrust*(stalker?7f:4f)+brace*(stalker?4f:2.5f)+
-                    recovery*(stalker?2.2f:1.3f),
-                    0,(moving?Mathf.Sin(elapsed)*1.2f:0f));
+                    recovery*(stalker?2.2f:1.3f)+settle*(stalker?.65f:.4f),
+                    survey*(stalker?1.05f:.55f),
+                    (moving?Mathf.Sin(elapsed)*1.2f:0f)+quiet*.34f);
                 Bones[0].localScale=new Vector3(1f+breath*.012f,1f+breath*.018f,1f);
                 Bones[1].localRotation=Quaternion.Euler(
                     -thrust*(stalker?24f:10f)+brace*(stalker?-8f:-5f)+
                     recovery*(stalker?4f:2f)+breath,
-                    idle?Mathf.Sin(phase*.6f)*(stalker?4f:2f):0f,0);
+                    survey*(stalker?5.2f:2.8f),
+                    settle*(stalker?.55f:.34f));
                 // Head, mantle and tail do not follow the same phase.
                 // A stalker's long balancing tail reacts more sharply to
                 // its forelimb strike; a Sillrunner's fan lags behind gait.
                 float balance=moving?Mathf.Sin(elapsed-(stalker?.38f:.75f)):0f;
                 Bones[2].localRotation=Quaternion.Euler(
                     thrust*(stalker?6f:3f)+balance*(stalker?3f:1.8f),
-                    moving?balance*(stalker?15f:9f):breath*4f+
-                    brace*(stalker?3f:2f),
+                    moving?balance*(stalker?15f:9f):
+                        breath*3.6f+survey*(stalker?4.3f:7.2f)+
+                        brace*(stalker?3f:2f),
                     hitlessCounterturn(thrust,stalker)+
-                    recovery*(stalker?1.8f:-1.2f));
+                    recovery*(stalker?1.8f:-1.2f)+settle*(stalker?1.8f:2.8f));
                 // Alternating tripods: left front/rear and right middle,
                 // then right front/rear and left middle. Two-joint legs
                 // deform the continuous actual mesh, rather than moving
@@ -78,10 +88,16 @@ namespace Ninefold.Presentation
                     float support=pair==0?
                         thrust*(stalker?11f:5f)+brace*(stalker?5f:3f):
                         pair==2?recovery*(stalker?3f:2f):0f;
+                    // At rest, only a tiny, asymmetric weight transfer is
+                    // allowed; alternating contact tripods remain planted.
+                    float idleLoad=idle?(pair==0?quiet*.9f:
+                        pair==2?settle*.55f:-quiet*.35f)*side:0f;
                     Bones[3+limb*2].localRotation=Quaternion.Euler(
-                        wave*(stalker?19f:14f)-support,0,side*lift*3f);
+                        wave*(stalker?19f:14f)-support+idleLoad,0,
+                        side*lift*3f);
                     Bones[4+limb*2].localRotation=Quaternion.Euler(
-                        -lift*(stalker?28f:22f)+support*.5f,0,0);
+                        -lift*(stalker?28f:22f)+support*.5f-
+                        Mathf.Abs(idleLoad)*.35f,0,0);
                 }
             }
         }
