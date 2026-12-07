@@ -8,8 +8,10 @@ def require(ok,why):
     if not ok: raise AssertionError(why)
 require("internal sealed class AmbientField" in scene and
         "internal static AmbientField CreateAmbientField" in scene and
-        "const int count=12;" in scene,
-        "World Five atmosphere must be bounded and pooled per terrain")
+        "const int count=22;" in scene and
+        "int ShelfCount => distantShelves.Length;" in scene and
+        "AmbientField(motes,origins,phases,shelves,shelfMeshes)" in scene,
+        "World Five atmosphere must have bounded pooled motes and two exterior strata")
 require("scene.Mood==BattlefieldArtPlan.Mood.Neutral" in scene and
         "if(BattlefieldArtPlan.IsWorldFive(missionId,environmentKey))" in battle,
         "Abstract and future-world scenarios must not gain World Five art")
