@@ -42,3 +42,22 @@
 .root.short-home #safe-area .navigation.unified-navigation {
     flex-shrink: 0;
 }
+
+/* PR215: quiet first-expedition reference on the Settings tab.
+ * Normal campaign, Collection and combat controls remain unchanged. */
+.root.support-menu-mode .playtest-guide-card {
+    margin-top: 10px;
+    margin-bottom: 12px;
+    padding: 14px;
+    border-left-width: 2px;
+    border-left-color: rgb(177, 166, 199);
+}
+.root.support-menu-mode .playtest-guide-card .detail {
+    white-space: normal;
+    margin-bottom: 9px;
+}
+.root.support-menu-mode .playtest-guide-card Button.game-button {
+    margin-top: 7px;
+    min-height: 46px;
+    white-space: normal;
+}
