@@ -475,11 +475,17 @@ namespace Ninefold.Presentation
                 return;
             }
 
+            // The standard first-run experience begins with the expanded
+            // World Five route, not with engineering-fixture missions.
+            // Existing battle/resume and unclaimed rewards always win.
+            bool enterWorldFive = !active && claim == null && !wildlifeStudy;
             string headline = active ? "Return to battle"
                 : claim != null ? "Rewards await"
+                : enterWorldFive ? "Enter World Five"
                 : next != null ? "Continue the journey" : "Choose your mission";
             string detail = active ? MissionName(menuView.Resume.MissionId) + " · Checkpoint saved"
                 : claim != null ? CampaignName(claim) + " · Ready to claim"
+                : enterWorldFive ? "The Fractured Meridian · Begin the World Five campaign."
                 : next != null ? CampaignName(next.CampaignId) + " · " + MissionName(next.Definition.Id)
                 : "Choose a campaign, or enter a quick encounter.";
             Text(panel, headline, "home-title").AddToClassList("game-lobby-title");
@@ -498,6 +504,11 @@ namespace Ninefold.Presentation
             {
                 actionLabel = "COLLECT REWARDS";
                 main = Button(panel, "", () => ReviewCampaignClaim(claim));
+            }
+            else if (enterWorldFive)
+            {
+                actionLabel = "BEGIN WORLD FIVE CAMPAIGN";
+                main = Button(panel, "", OpenWildlifeFromHome);
             }
             else if (next != null)
             {
@@ -525,19 +536,10 @@ namespace Ninefold.Presentation
             // A clear first-play route uses the existing 100-mission
             // profile, rather than requiring players to discover it through
             // the short prototype first. All profiles remain isolated.
-            if (!wildlifeStudy)
-            {
-                var fullCampaign = Button(panel,
-                    "START WORLD FIVE · 100-MISSION CAMPAIGN  ›",
-                    OpenWildlifeFromHome);
-                fullCampaign.AddToClassList("home-quick-link");
-                fullCampaign.AddToClassList("world-five-playtest-entry");
-                fullCampaign.tooltip = "Open the extended World Five campaign in its separate saved profile. No progress is erased.";
-            }
-            else if (!active)
+            if (wildlifeStudy && !active)
             {
                 var missions = Button(panel,
-                    "CONTINUE WORLD FIVE CAMPAIGN PATH  ›",
+                    "VIEW WORLD FIVE CAMPAIGN PATH  ›",
                     () => Navigate(Page.Battles));
                 missions.AddToClassList("home-quick-link");
                 missions.AddToClassList("world-five-playtest-entry");
