@@ -28,7 +28,7 @@ require("SculptFinish.RefinePosition" in unity and
 require("PlayableStructural212" in tests and
         "PlayableSculptAttachmentTapers" in tests,
         "Explicit canon and anatomical contact regression tests required")
-require("S.ValidateCorrespondence(model,protective)" in exporter,
+require("S.ValidateCorrespondence(model,shelter)" in exporter,
         "Olyra source-to-protective topology linkage must remain intact")
 
 module_path=ROOT/"BuildTools/Art/validate_bond_replacement212.py"
