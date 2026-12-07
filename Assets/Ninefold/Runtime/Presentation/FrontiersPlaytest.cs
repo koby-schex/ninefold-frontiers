@@ -1987,15 +1987,16 @@ namespace Ninefold.Presentation
         private void UpdateInterruption()
         {
             pointer = -1;
-            bool wasSuspended = suspended;
-            suspended = appPaused || !appFocused;
+            var decision=PlaytestResumeGate217.Evaluate(suspended,
+                appPaused,appFocused,reloadAfterInterruption);
+            suspended=decision.Suspended;
             if (suspended)
             {
                 reloadAfterInterruption = true;
                 lastTapUnitId = null;
                 return;
             }
-            if (!wasSuspended || !reloadAfterInterruption) return;
+            if (!decision.Restore) return;
             reloadAfterInterruption = false;
             if (menu != null && !fatal)
                 Guard(() => { Reload(); dirty = true; });
