@@ -40,7 +40,7 @@ require("var m=S.Tactical(kind);" in tests and
 require("WildlifeJoint(kind,limb" in tests and
         "face clearance" in tests,
         "Six-limb anatomy and Avarin face protection are mandatory")
-require("FirstEncounterSculpts.Tactical(" in battle,
+require("Sculpt.Tactical(kind)" in battle,
         "Actual live tactical mesh must use same SDF source")
 require("public static Pose Sample(" in motion and
         "public static QuietPose Rest(" in motion,
