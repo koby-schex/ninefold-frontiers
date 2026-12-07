@@ -1364,19 +1364,19 @@ namespace Ninefold.Presentation
                     {
                         bool travelling=movement?.UnitId==before.Id;
                         bool acting=pulse?.UnitId==before.Id;
-                        bool target=pulse?.TargetId==before.Id;
+                        bool isImpactTarget=pulse?.TargetId==before.Id;
                         var effect=pulse?.AbilityEffect;
                         bool healed=effect?.Health!=null && effect.Health.HealthAfter>effect.Health.HealthBefore;
                         bool damaged=effect?.Health!=null && effect.Health.HealthAfter<effect.Health.HealthBefore;
                         // This only animates the existing committed action. A
                         // healing cue can unfold Olyra's existing protective
                         // form; it may not give a shield, damage or new effect.
-                        bool protect=acting&&healed || target&&healed;
-                        float dead=newlyDefeated && target?strike:0f;
+                        bool protect=acting&&healed || isImpactTarget&&healed;
+                        float dead=newlyDefeated && isImpactTarget?strike:0f;
                         float movementEnvelope=travelling?Mathf.Sin(moveTime*Mathf.PI):0f;
                         token.BondVisual.Pose(moveTime*2.5f,movementEnvelope,
                             acting?Mathf.Sin(t*Mathf.PI):0f,
-                            target&&(damaged||effect?.Status?.Applies==true)?impactEnvelope:0f,
+                            isImpactTarget&&(damaged||effect?.Status?.Applies==true)?impactEnvelope:0f,
                             dead,0f,PlayableBondRig.Shelter(t,protect));
                         if(travelling&&!acting)
                         {
