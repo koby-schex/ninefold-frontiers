@@ -181,6 +181,9 @@ namespace Ninefold.Presentation
             var premiumUi = Resources.Load<StyleSheet>("Home/PremiumUI223");
             if (premiumUi != null) root.styleSheets.Add(premiumUi);
             else Debug.LogWarning("Premium UI 223 styles are missing.",this);
+            var tacticalHud = Resources.Load<StyleSheet>("Home/TacticalHUD224");
+            if (tacticalHud != null) root.styleSheets.Add(tacticalHud);
+            else Debug.LogWarning("Tactical HUD 224 styles are missing.",this);
             homeBackdrop = new VisualElement { name = "home-backdrop", pickingMode = PickingMode.Ignore };
             root.Add(homeBackdrop);
             safe = new VisualElement { name = "safe-area" }; root.Add(safe);
