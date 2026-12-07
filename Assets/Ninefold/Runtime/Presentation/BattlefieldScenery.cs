@@ -82,7 +82,7 @@ namespace Ninefold.Presentation
             // Periodic integer tile sampling. Paired scalar and tangent-space
             // maps share the same physical grain/vein pattern across UV seams.
             float u=2f*Mathf.PI*x/size,v=2f*Mathf.PI*y/size;
-            float tilt=variety==1?1.8f:variety==2?.57f:1f;
+            float tilt=variety==1?1.8f:variety==2 ? .57f : 1f;
             float warp=Mathf.Sin(v*(3f+variety)+Mathf.Sin(u*2f)*1.2f);
             float bands=Mathf.Pow(.5f+.5f*Mathf.Sin(
                 u*(6f+variety*2f)+warp*(variety==2?1.45f:.9f)+v*2f),9f);
@@ -126,7 +126,7 @@ namespace Ninefold.Presentation
                 {
                     float shade=Mathf.Clamp01(.58f+h*.38f);
                     byte Channel(float a)=>(byte)Mathf.RoundToInt(Mathf.Clamp01(a)*255f);
-                    float chroma=variety==1?.974f:variety==2?1.013f:.985f;
+                    float chroma=variety==1 ? .974f : variety==2 ? 1.013f : .985f;
                     pixels[y*size+x]=new Color32(Channel(shade),
                         Channel(shade*chroma),Channel(shade),255);
                 }
