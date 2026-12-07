@@ -38,6 +38,7 @@ jobs:
       - run: python BuildTools/Art/validate_layered_motion214.py
       - run: python BuildTools/Art/validate_playtest_first_run215.py
       - run: python BuildTools/Art/validate_playtest_cohesion216.py
+      - run: python BuildTools/Art/validate_playtest_stabilization217.py
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
       - run: python BuildTools/Art/validate_ashbound_final_pair_runtime.py
