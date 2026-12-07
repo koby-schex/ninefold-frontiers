@@ -235,3 +235,34 @@
     width: 18px;
     height: 18px;
 }
+
+/* PR215: a single distinct world-campaign entry plus restrained guide.
+ * Keep the approved sanctuary art and standard touch nav untouched. */
+.root.home-mode #safe-area Button.game-button.world-five-playtest-entry {
+    background-color: rgba(46, 48, 46, 0.96);
+    border-left-width: 3px;
+    border-left-color: rgb(212, 180, 123);
+    min-height: 52px;
+    color: rgb(249, 239, 221);
+    white-space: normal;
+    -unity-font-style: bold;
+}
+.root.home-mode .playtest-guide-panel {
+    margin-top: 10px;
+    margin-bottom: 4px;
+    padding: 10px 11px;
+    background-color: rgba(30, 38, 33, 0.95);
+    border-left-width: 2px;
+    border-left-color: rgb(177, 166, 199);
+}
+.root.home-mode .playtest-guide-panel .detail {
+    font-size: 12px;
+    white-space: normal;
+    color: rgb(225, 218, 207);
+    margin-top: 4px;
+}
+.root.home-mode #safe-area Button.game-button.playtest-guide-link {
+    margin-top: 6px;
+    min-height: 42px;
+    font-size: 12px;
+}
