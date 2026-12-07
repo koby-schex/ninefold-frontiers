@@ -178,6 +178,9 @@ namespace Ninefold.Presentation
             var playerShell = Resources.Load<StyleSheet>("Home/PlayerShell220");
             if (playerShell != null) root.styleSheets.Add(playerShell);
             else Debug.LogWarning("Player shell 220 styles are missing.",this);
+            var premiumUi = Resources.Load<StyleSheet>("Home/PremiumUI223");
+            if (premiumUi != null) root.styleSheets.Add(premiumUi);
+            else Debug.LogWarning("Premium UI 223 styles are missing.",this);
             homeBackdrop = new VisualElement { name = "home-backdrop", pickingMode = PickingMode.Ignore };
             root.Add(homeBackdrop);
             safe = new VisualElement { name = "safe-area" }; root.Add(safe);
