@@ -10,7 +10,8 @@ require("internal sealed class AmbientField" in scene and
         "internal static AmbientField CreateAmbientField" in scene and
         "const int count=22;" in scene and
         "int ShelfCount => distantShelves.Length;" in scene and
-        "AmbientField(motes,origins,phases,shelves,shelfMeshes)" in scene,
+        "AmbientField(motes,origins,phases,shelves,shelfMeshes," in scene and
+        "scene.Mood);" in scene,
         "World Five atmosphere must have bounded pooled motes and two exterior strata")
 require("scene.Mood==BattlefieldArtPlan.Mood.Neutral" in scene and
         "if(BattlefieldArtPlan.IsWorldFive(missionId,environmentKey))" in battle,
