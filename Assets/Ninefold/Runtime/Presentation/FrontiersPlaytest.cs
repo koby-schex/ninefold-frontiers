@@ -1613,7 +1613,13 @@ namespace Ninefold.Presentation
                 passive.AddToClassList("mobile-passive-button");
                 passive.tooltip = AbilityName(AbilitySlot.Passive) + " · Passive and unit details";
             }
-            if (rescue?.Rescued == true && b.Activation?.UnitId == b.RescueCarrierId &&
+            // Reuse the authoritative active rescue objective instead of a
+            // missing local rescue variable. A rescued passenger is carried
+            // by a squad unit; the passenger never becomes a separate actor.
+            bool carryingForExtraction = b.RescueCarrierId != null &&
+                b.Objectives.Any(o => o.Kind == ObjectiveKind.RescueAndExtract &&
+                    o.Rescued && o.Status == ObjectiveStatus.Active);
+            if (carryingForExtraction && b.Activation?.UnitId == b.RescueCarrierId &&
                 ready && battleView.Pending == null && b.Activation.MovementRemaining > 0)
             {
                 // A direct actionable control supplements the world-space exit
@@ -2278,7 +2284,7 @@ namespace Ninefold.Presentation
             }
         }
         private static string AbilityName(AbilitySlot slot) => slot == AbilitySlot.NormalAttack ? "Attack" : slot == AbilitySlot.Main ? "Main ability" : slot == AbilitySlot.Passive ? "Passive" : "Signature";
-        private static string TargetSummary(TargetPreview preview)
+        private string TargetSummary(TargetPreview preview)
         {
             if (preview?.Effect == null)
                 return "No legal target preview";
@@ -2528,7 +2534,7 @@ namespace Ninefold.Presentation
             for (int i=0;i<WorldFiveOpeningTenPrototype.MissionIds.Count;i++)
                 if (id==WorldFiveOpeningTenPrototype.MissionIds[i]) return "Mission " + (i+1);
             if (id==WorldFiveStorySequence.FirstCampaignMissionId) return "Mission 11";
-            if(WorldFiveRouteRecovery.TryNumber(id,out int stage))return "Mission "+stage;
+            if(WorldFiveRouteRecovery.TryNumber(id,out int routeNumber))return "Mission "+routeNumber;
             for (int i=0;i<WorldFiveEncounterVarietyV2.NewMissionIds.Length;i++)
                 if (id==WorldFiveEncounterVarietyV2.NewMissionIds[i]) return "Mission " + (i+12);
             return id=="fixture-opening"?"Stabilization":
