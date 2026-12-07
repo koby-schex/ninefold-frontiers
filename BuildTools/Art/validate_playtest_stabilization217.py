@@ -54,7 +54,7 @@ check("isActionPlayback=false;" in field and
 check("WorldFiveModeExpansion.HordeRunId" in ui and
       "WorldFiveModes.ChosenPath(menuView.Progress)" in ui and
       "WorldFiveModeExpansion.IsModeMission" in ui and
-      "WorldFiveModeExpansion.Available" in modes,
+      "public static bool Available(" in modes,
       "Horde, Pathweave and World Collision progression must remain connected")
 check('menu.ClaimRewards(attempt);' in ui and
       'menu.ReturnToSelection(attempt);' in ui and
