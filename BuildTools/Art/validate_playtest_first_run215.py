@@ -31,13 +31,15 @@ check('actionLabel = "RESUME BATTLE";' in ui and
       'actionLabel = "COLLECT REWARDS";' in ui and
       'actionLabel = "VIEW NEXT MISSION";' in ui,
       "Saved battles, rewards and returning campaign progress keep priority")
-check('Button(panel, active ? "NEW BATTLE  ›" : "QUICK BATTLE  ›"' in ui and
+check('showDeveloperTools' in ui and
+      'OPEN ORIGINAL PLAYTEST PROFILE' in ui and
+      'QUICK COMBAT TEST' in ui and
       'OpenCampaignPrototypeFromHome' in ui,
-      "Existing explicit engineering-fixture and prototype paths must remain")
-check('Text(orientation,"FIRST EXPEDITION · PLAYTEST GUIDE","eyebrow");' in ui and
+      "Engineering-fixture and prototype paths must remain available under developer disclosure")
+check('Text(orientation, "YOUR FIRST EXPEDITION", "eyebrow");' in ui and
       'guide.AddToClassList("playtest-guide-link");' in ui and
       '() => Navigate(Page.Settings)' in ui,
-      "First-play orientation must have a working Settings guide destination")
+      "The simplified first-play orientation must link to Settings help")
 check('Text(journey,"YOUR FIRST EXPEDITION","eyebrow");' in ui and
       'wildlifeStudy?(Action)(()=>Navigate(Page.Battles)):OpenWildlifeFromHome' in ui,
       "Guide must support both new and returning players")
