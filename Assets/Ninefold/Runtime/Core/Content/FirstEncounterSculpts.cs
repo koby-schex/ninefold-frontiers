@@ -180,7 +180,17 @@ namespace Ninefold.Core.Content
             float ribs=s?(float)Math.Cos(z*17f+x*5f):
                 (float)Math.Cos(z*12.5f-x*3f);
             float lateral=(float)Math.Sin(Math.Abs(x)*(s?7f:5f));
-            return d+trunk*(s?.009f:.012f)*(.70f*ribs+.30f*lateral);
+            // Native body-volume treatment only, away from the six
+            // joint/pivot surfaces. Stalker carries a narrow forward
+            // muscle plane; runner has broader, low trunk compression.
+            // No new organs, eyes, horns, feet, or disconnected primitives.
+            float along=(float)Math.Exp(-(
+                (z-(s?.20f:-.13f))*(z-(s?.20f:-.13f))/
+                    (s?.17f:.26f)+
+                (y-(s?.16f:.04f))*(y-(s?.16f:.04f))/.068f));
+            float shoulder=(float)Math.Cos(x*(s?7.2f:4.9f));
+            float bodyPlane=trunk*along*(s?.005f:.007f)*shoulder;
+            return d+trunk*(s?.009f:.012f)*(.70f*ribs+.30f*lateral)+bodyPlane;
         }
 
         // Forager: rest shape matched to the authored IN-BATTLE gear
@@ -220,7 +230,12 @@ namespace Ninefold.Core.Content
             float temple=.004f*(float)Math.Exp(
                 -(ax-.116f)*(ax-.116f)/.0012f-(y-.74f)*(y-.74f)/.009f);
             float waist=.005f*(float)Math.Exp(-(y+.10f)*(y+.10f)/.025f);
-            return d+temple+waist;
+            // Source-bound anatomical plane around the existing shoulder
+            // girdle, safely remote from temple face and fieldcloth fittings.
+            float sternum=.004f*(float)Math.Exp(-(
+                x*x/.041f+(y-.24f)*(y-.24f)/.019f+
+                (z+.035f)*(z+.035f)/.047f));
+            return d+temple+waist+sternum;
         }
         public static float TorsoWidth(Enemy kind)
         {
@@ -257,24 +272,38 @@ namespace Ninefold.Core.Content
                 -(y-.68f)*(y-.68f)/.023f-z*z/.025f);
             float flank=(float)Math.Exp(
                 -(Math.Abs(x)-.18f)*(Math.Abs(x)-.18f)/.010f);
+            // A common anchored torso ridge is subtly varied by role.
+            // The SDF preserves all original eyes, limbs, crescent, joints,
+            // wearables and the author-established external silhouettes.
+            float shoulder=(float)Math.Exp(-(
+                (y-.29f)*(y-.29f)/.034f+
+                (Math.Abs(x)-.12f)*(Math.Abs(x)-.12f)/.020f+
+                (z+.04f)*(z+.04f)/.055f));
+            float waist=(float)Math.Exp(-(
+                (y+.09f)*(y+.09f)/.042f+z*z/.085f));
             float detail=0f;
             switch(kind)
             {
                 case Enemy.PartedStriker:
                     detail=.012f*torso*flank*
-                        (float)Math.Cos(11f*z+3.3f*y);
+                        (float)Math.Cos(11f*z+3.3f*y)+
+                        .005f*shoulder*(float)Math.Cos(x*8.2f);
                     break;
                 case Enemy.SeamCastigator:
-                    detail=.014f*crown*(float)Math.Cos(14f*x);
+                    detail=.014f*crown*(float)Math.Cos(14f*x)+
+                        .0035f*shoulder*(float)Math.Cos(z*9f);
                     break;
                 case Enemy.AnchorWrecker:
-                    detail=-.020f*torso*(1f-.4f*flank);
+                    detail=-.020f*torso*(1f-.4f*flank)-
+                        .006f*shoulder-.003f*waist;
                     break;
                 case Enemy.AfterechoSeer:
-                    detail=.012f*crown*(float)Math.Cos(12f*z+8f*x);
+                    detail=.012f*crown*(float)Math.Cos(12f*z+8f*x)+
+                        .004f*shoulder*(float)Math.Sin(z*7.5f);
                     break;
                 case Enemy.CampWitness:
-                    detail=.011f*torso*(float)Math.Cos(12f*y-6f*z);
+                    detail=.011f*torso*(float)Math.Cos(12f*y-6f*z)+
+                        .004f*waist*(float)Math.Cos(x*6f);
                     break;
             }
             return field+detail;
