@@ -104,7 +104,7 @@ namespace Ninefold.Presentation
             // Extra procedural fallback motion is reduced for finished
             // source-authored rigs; double-driving skeletal animation would
             // otherwise make their silhouette appear rubbery.
-            float weight=hasAuthoredController?.42f:1f;
+            float weight=hasAuthoredController ? .42f : 1f;
             float settle=.64f*Mathf.Sin(phase*.31f+rhythmOffset*.4f);
             visualPivot.localPosition=restPosition+
                 Vector3.up*(.022f*breath*breathingWeight*weight);
@@ -130,7 +130,7 @@ namespace Ninefold.Presentation
             float recoil=target?Mathf.Sin(Mathf.Clamp01(strike)*Mathf.PI):0f;
             float defeat=defeated?Mathf.Clamp01(strike):0f;
             float relief=healing?recoil:0f;
-            float weight=hasAuthoredController?.56f:1f;
+            float weight=hasAuthoredController ? .56f : 1f;
             visualPivot.localPosition=restPosition+weight*new Vector3(
                 .036f*stride-.060f*recoil,
                 footfall*.052f-.022f*brace+.026f*release+.038f*relief-.065f*defeat,
