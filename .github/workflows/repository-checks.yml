@@ -41,6 +41,7 @@ jobs:
       - run: python BuildTools/Art/validate_playtest_stabilization217.py
       - run: python BuildTools/Art/validate_unity_artplan_import218.py
       - run: python BuildTools/validate_unity_compile_regressions219.py
+      - run: python BuildTools/Art/validate_player_shell220.py
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
       - run: python BuildTools/Art/validate_ashbound_final_pair_runtime.py
