@@ -51,6 +51,9 @@ namespace Ninefold.Presentation
         private int missionWindow=-1;
         private bool dirty, fatal, suspended, reducedMotion, inBattle, legacyProfile, worldFiveSlice, actOneStudy, varietyStudy, wildlifeStudy;
         private bool showDiagnostics;
+        // Pause and focus are independent on iOS and in the Editor. Treat
+        // either loss as suspended; restore only after both return.
+        private bool appPaused, appFocused = true, reloadAfterInterruption;
         private Coroutine playback;
         private int pointer = -1;
         private Vector2 pointerStart;
@@ -1758,7 +1761,10 @@ namespace Ninefold.Presentation
                 if (!more) break;
                 yield return frame;
             }
-            input.CompleteAnimation(result.AnimationId);
+            // Completion can fail on a damaged/expired battle session.
+            // Route the exception to the existing fatal diagnostics instead
+            // of silently stranding input behind a live coroutine flag.
+            Guard(() => input.CompleteAnimation(result.AnimationId));
             playback = null; dirty = true;
         }
 
@@ -1969,15 +1975,41 @@ namespace Ninefold.Presentation
         private void Reload()
         {
             if (playback != null) { StopCoroutine(playback); playback = null; }
-            input = null; menu.Open();
+            // Cancelled playback does not run its iterator's final cleanup.
+            // Reset cosmetic impulse/rig state before loading the last
+            // committed authoritative snapshot.
+            field?.Hide();
+            input = null; battleView = null;
+            lastTapUnitId = null; battleRejection = null;
+            menu.Open();
             message = "Resumed the latest saved state. Unconfirmed previews are discarded.";
+        }
+        private void UpdateInterruption()
+        {
+            pointer = -1;
+            bool wasSuspended = suspended;
+            suspended = appPaused || !appFocused;
+            if (suspended)
+            {
+                reloadAfterInterruption = true;
+                lastTapUnitId = null;
+                return;
+            }
+            if (!wasSuspended || !reloadAfterInterruption) return;
+            reloadAfterInterruption = false;
+            if (menu != null && !fatal)
+                Guard(() => { Reload(); dirty = true; });
         }
         private void OnApplicationPause(bool paused)
         {
-            suspended = paused; pointer = -1;
-            if (!paused && menu != null && !fatal) Guard(() => { Reload(); dirty = true; });
+            appPaused = paused;
+            UpdateInterruption();
         }
-        private void OnApplicationFocus(bool focused) { pointer = -1; suspended = !focused; }
+        private void OnApplicationFocus(bool focused)
+        {
+            appFocused = focused;
+            UpdateInterruption();
+        }
         private void Guard(Action action)
         {
             try { action(); }
