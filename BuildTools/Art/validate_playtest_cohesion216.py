@@ -50,7 +50,10 @@ require('System.IO.Path.GetFileName(savePath.TrimEnd(' in diagnostics and
         "A bug report must name the actual active profile without local absolute paths")
 require('report.AppendLine("Profile: AbstractPlaytest-v1 | Initialized: "' not in diagnostics,
         "A hardcoded legacy profile hides actual World Five bug reproduction")
-require('if(!string.IsNullOrEmpty(path)) text = text.Replace(path, "<local path>");' in diagnostics,
+require('if (!string.IsNullOrEmpty(path))' in diagnostics and
+        'text.Replace(path, "<local path>")' in diagnostics and
+        'Application.persistentDataPath' in diagnostics and
+        'Application.temporaryCachePath' in diagnostics,
         "Diagnostic local-path redaction must remain")
 require('BuildDiagnostics(diagnosticsScroll);' in shell and
         'if (diagnosticErrors.Count == 5) diagnosticErrors.Dequeue();' in diagnostics,
