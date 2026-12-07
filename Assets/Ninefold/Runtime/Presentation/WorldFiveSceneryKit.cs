@@ -99,14 +99,25 @@ namespace Ninefold.Presentation
             private readonly float[] phases;
             private readonly Transform[] distantShelves;
             private readonly Mesh[] shelfMeshes;
+            private readonly float drift,verticality,tectonicPulse;
             internal int Count => motes.Length;
             internal int ShelfCount => distantShelves.Length;
 
             internal AmbientField(Transform[] motes,Vector3[] origins,float[] phases,
-                Transform[] distantShelves,Mesh[] shelfMeshes)
+                Transform[] distantShelves,Mesh[] shelfMeshes,
+                BattlefieldArtPlan.Mood mood)
             {
                 this.motes=motes;this.origins=origins;this.phases=phases;
                 this.distantShelves=distantShelves;this.shelfMeshes=shelfMeshes;
+                // Existing authored mood controls only the visible movement
+                // of scenery OUTSIDE the tactical rectangle.
+                drift=mood==BattlefieldArtPlan.Mood.DeepFracture?.062f:
+                    mood==BattlefieldArtPlan.Mood.BrokenTerrace?.049f:
+                    mood==BattlefieldArtPlan.Mood.MineralBasin?.027f:.038f;
+                verticality=mood==BattlefieldArtPlan.Mood.VioletShelves?.155f:
+                    mood==BattlefieldArtPlan.Mood.MineralBasin?.068f:.11f;
+                tectonicPulse=mood==BattlefieldArtPlan.Mood.DeepFracture?.27f:
+                    mood==BattlefieldArtPlan.Mood.BrokenTerrace?.20f:.12f;
             }
 
             internal void Update(float time)
@@ -118,10 +129,13 @@ namespace Ninefold.Presentation
                     // Very slow, independent refraction: no player camera shake
                     // and no motion large enough to mimic a selectable actor.
                     float phase=time*(.42f+.035f*(i%4))+phases[i];
+                    // Different frequencies and amplitudes make Mineral
+                    // Basin feel settled while deep fractures remain uneasy.
+                    // Drift stays outside the walkable/targetable rectangle.
                     mote.localPosition=origins[i]+new Vector3(
-                        .035f*Mathf.Sin(phase*.47f),
-                        .10f*Mathf.Sin(phase),
-                        .035f*Mathf.Cos(phase*.39f));
+                        drift*Mathf.Sin(phase*.47f+i*.18f),
+                        verticality*Mathf.Sin(phase),
+                        drift*Mathf.Cos(phase*.39f-i*.13f));
                     mote.localRotation=Quaternion.Euler(
                         0f,phase*11f,14f*Mathf.Sin(phase*.53f));
                 }
@@ -132,9 +146,10 @@ namespace Ninefold.Presentation
                     if(distantShelves[i]==null)continue;
                     float phase=time*(i==0 ? .13f : .19f)+i*1.8f;
                     distantShelves[i].localRotation=Quaternion.Euler(
-                        .32f*Mathf.Sin(phase),.42f*Mathf.Sin(phase*.73f),0f);
+                        (.28f+tectonicPulse)*Mathf.Sin(phase),
+                        (.36f+tectonicPulse)*Mathf.Sin(phase*.73f),0f);
                     distantShelves[i].localPosition=new Vector3(0f,
-                        .045f*Mathf.Sin(phase*.82f),0f);
+                        (.025f+tectonicPulse*.08f)*Mathf.Sin(phase*.82f),0f);
                 }
             }
 
@@ -252,7 +267,8 @@ namespace Ninefold.Presentation
                 shelfMaterial,0,out shelfMeshes[0]);
             shelves[1]=ExteriorStratum(parent,scene,arenaMin,arenaMax,
                 hazeMaterial,1,out shelfMeshes[1]);
-            var field=new AmbientField(motes,origins,phases,shelves,shelfMeshes);
+            var field=new AmbientField(motes,origins,phases,shelves,shelfMeshes,
+                scene.Mood);
             field.Update(0f);
             return field;
         }
