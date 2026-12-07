@@ -24,9 +24,11 @@ require("scene.Mood==BattlefieldArtPlan.Mood.Neutral" in kit and
         "Only World Five may receive these non-canon environmental studies")
 require("ExteriorStratum(parent,scene,arenaMin,arenaMax," in kit and
         "new GameObject(\"World Five / drifting exterior mineral shelf \"+band)" in kit and
-        "radiusX=(arenaMax.x-arenaMin.x)*.5f +" in kit and
-        "radiusZ=(arenaMax.z-arenaMin.z)*.5f +" in kit,
-        "Horizon silhouettes must be exterior to the play arena")
+        "float x=side==0?arenaMin.x-margin:" in kit and
+        "float z=side==2?arenaMin.z-margin:" in kit and
+        "side==1?arenaMax.x+margin:" in kit and
+        "side==3?arenaMax.z+margin:" in kit,
+        "Horizon silhouettes and motes must use an exterior rectangular perimeter")
 require("renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;" in kit and
         "renderer.receiveShadows=false;" in kit and
         "if(collider!=null)" in kit and
