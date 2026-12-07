@@ -130,7 +130,7 @@ namespace Ninefold.Presentation
                 for(int i=0;i<distantShelves.Length;i++)
                 {
                     if(distantShelves[i]==null)continue;
-                    float phase=time*(i==0?.13f:.19f)+i*1.8f;
+                    float phase=time*(i==0 ? .13f : .19f)+i*1.8f;
                     distantShelves[i].localRotation=Quaternion.Euler(
                         .32f*Mathf.Sin(phase),.42f*Mathf.Sin(phase*.73f),0f);
                     distantShelves[i].localPosition=new Vector3(0f,
@@ -156,24 +156,26 @@ namespace Ninefold.Presentation
             holder.transform.SetParent(parent,false);
             var vertices=new System.Collections.Generic.List<Vector3>(96);
             var indices=new System.Collections.Generic.List<int>(96);
-            float centerX=(arenaMin.x+arenaMax.x)*.5f;
-            float centerZ=(arenaMin.z+arenaMax.z)*.5f;
-            float radiusX=(arenaMax.x-arenaMin.x)*.5f + (band==0?1.35f:2.65f);
-            float radiusZ=(arenaMax.z-arenaMin.z)*.5f + (band==0?1.25f:2.45f);
+            // Parameterize the rectangular perimeter instead of placing
+            // an ellipse: an ellipse can slip INSIDE the arena at corners.
             int pieces=band==0?11:15;
             float moodHeight=scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?1.8f:
                 scene.Mood==BattlefieldArtPlan.Mood.BrokenTerrace?1.45f:
                 scene.Mood==BattlefieldArtPlan.Mood.VioletShelves?1.25f:.80f;
             for(int i=0;i<pieces;i++)
             {
-                float angle=(i+.28f*(band+1))*Mathf.PI*2f/pieces;
-                float x=centerX+Mathf.Cos(angle)*radiusX;
-                float z=centerZ+Mathf.Sin(angle)*radiusZ;
+                int side=i%4;
+                float along=((i/4)+.5f)/Mathf.Ceil(pieces/4f);
+                float margin=(band==0 ? .85f : 1.9f)+.10f*(i%3);
+                float x=side==0?arenaMin.x-margin:
+                    side==1?arenaMax.x+margin:Mathf.Lerp(arenaMin.x,arenaMax.x,along);
+                float z=side==2?arenaMin.z-margin:
+                    side==3?arenaMax.z+margin:Mathf.Lerp(arenaMin.z,arenaMax.z,along);
                 float height=moodHeight*(.45f+.55f*(.5f+.5f*Mathf.Sin(
                     i*2.399963f+(scene.Seed&255u)*.013f)));
                 height*=band==0?1f:1.36f;
                 float width=.30f+.12f*(i%4);
-                var lateral=new Vector3(-Mathf.Sin(angle),0,Mathf.Cos(angle))*width;
+                var lateral=(side<2?Vector3.forward:Vector3.right)*width;
                 var basePoint=new Vector3(x,-.16f,z);
                 var tip=basePoint+new Vector3(.16f*Mathf.Sin(i*1.7f),
                     height,.14f*Mathf.Cos(i*1.3f));
@@ -214,11 +216,13 @@ namespace Ninefold.Presentation
             // tactical center and cannot obstruct a unit's hit-test or cover.
             for(int i=0;i<count;i++)
             {
-                float f=(i+.5f)/count;
-                float angle=2f*Mathf.PI*f;
-                float radius=.40f+.11f*(i%3);
-                float x=Mathf.Lerp(arenaMin.x,arenaMax.x,.5f+radius*Mathf.Cos(angle));
-                float z=Mathf.Lerp(arenaMin.z,arenaMax.z,.5f+radius*Mathf.Sin(angle));
+                int side=i%4;
+                float along=((i/4)+.5f)/Mathf.Ceil(count/4f);
+                float margin=.30f+.07f*(i%3);
+                float x=side==0?arenaMin.x-margin:
+                    side==1?arenaMax.x+margin:Mathf.Lerp(arenaMin.x,arenaMax.x,along);
+                float z=side==2?arenaMin.z-margin:
+                    side==3?arenaMax.z+margin:Mathf.Lerp(arenaMin.z,arenaMax.z,along);
                 var objectName="World Five mineral refraction / noninteractive "+i;
                 var mote=GameObject.CreatePrimitive(PrimitiveType.Cube);
                 mote.name=objectName;
