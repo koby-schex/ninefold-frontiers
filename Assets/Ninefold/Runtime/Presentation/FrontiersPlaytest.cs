@@ -50,7 +50,8 @@ namespace Ninefold.Presentation
         private string selectedCampaign, squadInspection;
         private int missionWindow=-1;
         private bool dirty, fatal, suspended, reducedMotion, inBattle, legacyProfile, worldFiveSlice, actOneStudy, varietyStudy, wildlifeStudy;
-        private bool showDiagnostics;
+        private bool showDiagnostics, showDeveloperTools;
+        private FrontierMode? expandedModeDetails;
         // Pause and focus are independent on iOS and in the Editor. Treat
         // either loss as suspended; restore only after both return.
         private bool appPaused, appFocused = true, reloadAfterInterruption;
@@ -172,6 +173,11 @@ namespace Ninefold.Presentation
             var combatArt = Resources.Load<StyleSheet>("Home/CombatArtDirection04");
             if (combatArt != null) root.styleSheets.Add(combatArt);
             else Debug.LogWarning("Combat art direction styles are missing.",this);
+            // A final, narrowly scoped mobile shell controls menu hierarchy;
+            // it does not modify any gameplay art or Unity model assets.
+            var playerShell = Resources.Load<StyleSheet>("Home/PlayerShell220");
+            if (playerShell != null) root.styleSheets.Add(playerShell);
+            else Debug.LogWarning("Player shell 220 styles are missing.",this);
             homeBackdrop = new VisualElement { name = "home-backdrop", pickingMode = PickingMode.Ignore };
             root.Add(homeBackdrop);
             safe = new VisualElement { name = "safe-area" }; root.Add(safe);
@@ -195,6 +201,12 @@ namespace Ninefold.Presentation
                     FrontiersPreviewRegistry.Source = rosterStudio;
                 }
                 OpenProfile();
+                // First launch should behave like a game rather than a choice of
+                // independent developer save slots. Retain an unfinished legacy
+                // battle/result as-is; otherwise open the existing persistent
+                // 100-mission World Five profile without deleting old saves.
+                if (menu.Read().Phase == MissionFlowPhase.Selection)
+                    OpenWildlifeFromHome();
                 Refresh();
             });
         }
@@ -234,6 +246,7 @@ namespace Ninefold.Presentation
         {
             if (playback != null) return;
             menuView = menu.Read();
+            root.EnableInClassList("player-experience-mode", !showDeveloperTools);
             if (legacyProfile && menuView.Phase == MissionFlowPhase.Selection) { OpenProfile(); menuView = menu.Read(); }
             if ((page == Page.Briefing || page == Page.Squad) && menuView.SelectedMissionId == null) page = Page.Home;
             bool offerOpen = page == Page.Collection && menuView.Phase == MissionFlowPhase.Selection && menu.Collection.Read().Pending != null;
@@ -529,61 +542,25 @@ namespace Ninefold.Presentation
             Text(main, actionLabel, "game-lobby-primary-label");
             Text(main, "›", "game-lobby-primary-chevron");
 
-            // A saved game can be browsed read-only. Starting another requires
-            // an explicit confirmation, not a silent checkpoint overwrite.
-            var secondary = Button(panel, active ? "NEW BATTLE  ›" : "QUICK BATTLE  ›",
-                active ? (Action)(() => battleExitPrompt = true)
-                    : () => SelectMission("fixture-mixed"));
-            secondary.AddToClassList("home-quick-link");
-            secondary.AddToClassList("game-lobby-secondary");
-            // A clear first-play route uses the existing 100-mission
-            // profile, rather than requiring players to discover it through
-            // the short prototype first. All profiles remain isolated.
-            if (wildlifeStudy && !active)
+            // The standard lobby shows one unmistakable next step. Optional
+            // standalone tests and older saved profiles live under Settings >
+            // Developer Tools and never compete with the campaign CTA.
+            if (active)
             {
-                var missions = Button(panel,
-                    "VIEW WORLD FIVE CAMPAIGN PATH  ›",
-                    () => Navigate(Page.Battles));
-                missions.AddToClassList("home-quick-link");
-                missions.AddToClassList("world-five-playtest-entry");
+                var endBattle = Button(panel, "END SAVED BATTLE  ›",
+                    () => battleExitPrompt = true);
+                endBattle.AddToClassList("game-lobby-secondary");
             }
-            // Secondary opt-in paths stay available for targeted regression
-            // testing, but no longer masquerade as the recommended entry.
-            var switchMode = Button(panel,
-                worldFiveSlice ? "RETURN TO ORIGINAL PLAYTEST  ›" : "TRY WORLD FIVE MISSIONS 001–010  ›",
-                OpenCampaignPrototypeFromHome);
-             if (worldFiveSlice && !varietyStudy)
-            {
-                var variety = Button(panel,"TRY WORLD FIVE MISSIONS 11–14  ›",
-                    OpenEncounterVarietyFromHome);
-                variety.AddToClassList("home-quick-link");
-                variety.tooltip="Separate encounter-variety study profile; existing saves remain untouched.";
-            }
-            if (worldFiveSlice && !actOneStudy)
-            {
-                var actOne = Button(panel,"TRY WORLD FIVE ACT ONE (SEPARATE SAVE)  ›",
-                    OpenActOneFromHome);
-                actOne.AddToClassList("home-quick-link");
-                actOne.tooltip="Opt-in Mission 11 test; uses a separate save profile and does not migrate V4 progress.";
-            }
-            switchMode.AddToClassList("home-quick-link");
-            switchMode.AddToClassList("world-five-slice-switch");
-            switchMode.tooltip = menuView.Phase == MissionFlowPhase.Selection
-                ? "Open the ten-mission World Five prototype · separate V4 progress; V3 saves retained"
-                : "Resolve your saved battle before changing prototypes";
-            if (menuView.Phase == MissionFlowPhase.Battle)
-                Text(panel, "To switch playtest campaigns, finish your saved encounter first.",
-                    "home-status").AddToClassList("game-lobby-assurance");
+            if (!active && !wildlifeStudy)
+                Text(panel, "World Five is the recommended starting point.", "home-status");
             if (!active)
             {
                 var orientation = new VisualElement();
                 orientation.AddToClassList("playtest-guide-panel");
                 panel.Add(orientation);
-                Text(orientation,"FIRST EXPEDITION · PLAYTEST GUIDE","eyebrow");
-                Text(orientation,"1 · Enter World Five   2 · Deploy a squad   3 · Complete an objective   4 · Inspect your units","detail");
-                var guide=Button(orientation,"OPEN QUICK GUIDE  ›",
-                    () => Navigate(Page.Settings));
-                guide.AddToClassList("home-quick-link");
+                Text(orientation, "YOUR FIRST EXPEDITION", "eyebrow");
+                Text(orientation, "Choose a mission, prepare your squad and enter the battlefield.", "detail");
+                var guide = Button(orientation, "HOW TO PLAY  ›", () => Navigate(Page.Settings));
                 guide.AddToClassList("playtest-guide-link");
             }
             if (active)
@@ -634,6 +611,10 @@ namespace Ninefold.Presentation
             foreach (var c in menuView.Campaigns)
             {
                 string id = c.CampaignId;
+                // Legacy/transfer exercises remain in their original save
+                // profiles but are not presented as launched world campaigns.
+                if (wildlifeStudy && !showDeveloperTools &&
+                    id != WorldFivePlayableSlice.CampaignId) continue;
                 var missions = catalog.Campaigns.Single(x => x.Id == id).Missions
                     .Select(node => menuView.Missions.Single(m => m.Definition.Id == node.MissionId)).ToArray();
                 var next = missions.FirstOrDefault(m => m.Available && !m.IsReplay);
@@ -700,8 +681,9 @@ namespace Ninefold.Presentation
                     () => { selectedCampaign = id; Navigate(Page.Missions); });
                 viewAll.AddToClassList("campaign-choice-secondary");
             }
-            Text(parent, "PLAYTEST · Campaign names and mission counts are temporary.", "fixture-note")
-                .AddToClassList("campaign-overview-footnote");
+            if (showDeveloperTools)
+                Text(parent, "DEVELOPMENT · Other test profiles are available in Settings.", "fixture-note")
+                    .AddToClassList("campaign-overview-footnote");
         }
 
         private void BuildMissionList(VisualElement parent)
@@ -2158,7 +2140,7 @@ namespace Ninefold.Presentation
             Text(intro,"Missions","display-title");
             Text(intro,"Different ways to explore the Ninefold, sharing combat, roster ownership and progression.","detail");
             Text(intro,"CAMPAIGN → HORDE / PATHWEAVE → WORLD COLLISION","hint");
-            Text(intro,"START HERE · Play World Five campaign missions first. Horde opens a continuous six-wave defense; Pathweave records lasting route decisions; World Collision unlocks after campaign completion.","hint");
+            Text(intro,"Horde: endure the waves. Pathweave: decide what persists. World Collision: coordinate multiple fronts.","hint");
             if(!wildlifeStudy)
             {
                 Text(intro,"Open the full World Five campaign profile to access the new playable mode pilots. Existing saves remain in that profile.","hint");
@@ -2180,12 +2162,11 @@ namespace Ninefold.Presentation
                 if(mode==FrontierMode.Horde)
                 {
                     Text(card,"THE UNBROKEN LINE · SIX WAVES IN ONE BATTLE","detail");
-                    Text(card,"A continuous six-wave encounter is now playable. Clear a wave, heal or reposition, then interact with the rally marker to start the next. Surviving health, positions and signature use persist. The original six separate skirmishes remain replayable training.","hint");
+                    Text(card,"Hold the line through six connected waves. Your squad's condition and abilities carry forward.","hint");
                 }
                 else if(mode==FrontierMode.Pathweave)
                 {
-                    Text(card,"Ninefold-exclusive branching route prototype","detail");
-                    Text(card,"World Five's fractured crossing forces a durable route choice: shelter the stranded or seal the unstable lane. The chosen outcome opens a SECOND exclusive decision about what survives — testimony, passage, recorded containment or a guarded boundary.","hint");
+                    Text(card,"Your route choices reshape which encounters become available.","detail");
                     Text(card,WorldFiveModeExpansion.Consequence(menuView.Progress),"detail");
                     string path=WorldFiveModes.ChosenPath(menuView.Progress);
                     if(path!=null)Text(card,"PATH CHOSEN · "+path,"campaign-status");
@@ -2194,8 +2175,7 @@ namespace Ninefold.Presentation
                 }
                 else
                 {
-                    Text(card,"Large formation · mixed-faction exercise","detail");
-                    Text(card,"Five large battlefields with 6–7 deployable units, multiple fronts and sequential objectives. Unlocks after the full World Five campaign and one-time Apex reward. This is mechanical testing, not a lore-approved collision between named worlds.","hint");
+                    Text(card,"Coordinate a larger squad and secure objectives across multiple fronts.","detail");
                 }
                 int clears=stages.Count(x=>menuView.Progress.Missions.ContainsKey(x.Id));
                 Text(card,clears+" / "+stages.Length+" MODE ENCOUNTERS CLEARED","detail");
@@ -2207,30 +2187,57 @@ namespace Ninefold.Presentation
                         ? "ALL AVAILABLE ENCOUNTERS CLEARED · REPLAY READY"
                         : "LOCKED · PROGRESS THROUGH WORLD FIVE TO UNLOCK","hint");
                 Meter(card,clears,stages.Length);
-                foreach(var stage in stages)
+                // A single recommended encounter keeps this page usable
+                // on a phone, while all existing stage choices remain one
+                // disclosure away for targeted replays.
+                var primaryStage=nextPlayable ??
+                    stages.Select(s=>menuView.Missions.FirstOrDefault(m=>m.Definition.Id==s.Id))
+                        .FirstOrDefault(m=>m!=null && m.Available);
+                if(primaryStage!=null)
                 {
-                    var mission=menuView.Missions.FirstOrDefault(x=>x.Definition.Id==stage.Id);
-                    if(mission==null)continue;
-                    var line=Row(card);
-                    Text(line,stage.Name,"detail");
-                    string status=mission.IsReplay?"CLEARED":mission.Available?"READY":"LOCKED";
-                    Text(line,status,"campaign-status");
-                    if(mission.Available)
+                    string nextId=primaryStage.Definition.Id;
+                    var deploy=Button(card,
+                        (primaryStage.IsReplay?"REPLAY  ·  ":"PLAY  ·  ") + MissionName(nextId) + "  ›",
+                        ()=>SelectMission(nextId),!readOnly);
+                    deploy.AddToClassList("mode-primary-220");
+                }
+                bool expanded=expandedModeDetails==mode;
+                var details=Button(card,expanded?"HIDE ENCOUNTERS  −":"ALL ENCOUNTERS  +",
+                    ()=>expandedModeDetails=expanded? (FrontierMode?)null : mode);
+                details.AddToClassList("mode-disclosure-220");
+                if(expanded)
+                {
+                    var stageList=Card(card,"mode-stage-list-220");
+                    foreach(var stage in stages)
                     {
-                        string selectedId=stage.Id;
-                        var launch=Button(card,mission.IsReplay?"Replay "+stage.Name+"  ›":"Briefing · "+stage.Name+"  ›",
-                            ()=>SelectMission(selectedId),!readOnly);
-                        launch.AddToClassList("campaign-choice-secondary");
+                        var mission=menuView.Missions.FirstOrDefault(x=>x.Definition.Id==stage.Id);
+                        if(mission==null)continue;
+                        var line=Row(stageList);
+                        line.AddToClassList("mode-stage-row-220");
+                        Text(line,stage.Name,"detail");
+                        string status=mission.IsReplay?"CLEARED":mission.Available?"READY":"LOCKED";
+                        Text(line,status,"campaign-status");
+                        if(mission.Available)
+                        {
+                            string selectedId=stage.Id;
+                            var launch=Button(stageList,
+                                mission.IsReplay?"Replay "+stage.Name+"  ›":"Briefing · "+stage.Name+"  ›",
+                                ()=>SelectMission(selectedId),!readOnly);
+                            launch.AddToClassList("campaign-choice-secondary");
+                        }
                     }
                 }
                 if(mode==FrontierMode.WorldCollision &&
                     stages.All(x=>!menuView.Missions.Single(m=>m.Definition.Id==x.Id).Available))
                     Text(card,"Requires full World Five completion and at least six unlocked squad units.","hint");
             }
-            var next=Card(parent,"other-modes-overview");
-            Text(next,"CAMPAIGNS FOR THE NINE WORLDS","eyebrow");
-            Text(next,"World Five has 100 authored campaign missions. The other eight worlds are reserved for future canon-accurate campaigns; the next-faction transfer exercise is not a finished campaign.","detail");
-            Text(next,"PvP is deliberately excluded. Horde, Pathweave and World Collision share the same local offline battle engine.","hint");
+            if (showDeveloperTools)
+            {
+                var next=Card(parent,"other-modes-overview");
+                Text(next,"DEVELOPMENT NOTES","eyebrow");
+                Text(next,"World Five has 100 authored campaign missions. Other worlds are reserved for future canon-accurate campaigns.","detail");
+                Text(next,"PvP is excluded. These modes share the offline battle engine.","hint");
+            }
         }
 
         private void BuildSettings(VisualElement parent)
@@ -2268,19 +2275,46 @@ namespace Ninefold.Presentation
             }
             else
                 Text(journey,"Your current battle or reward is saved. Finish or claim it before switching playtest profiles.","hint");
-            // Diagnostics are useful in testing, but should never dominate
-            // the default consumer-facing Settings experience.
-            var tools = Card(parent, "shell-diagnostics-card");
-            Text(tools, "PLAYTEST TOOLS", "eyebrow");
-            var toggle = Button(tools,
-                showDiagnostics ? "Hide diagnostics  −" : "Show diagnostics  +",
-                () => showDiagnostics = !showDiagnostics);
-            toggle.AddToClassList("shell-diagnostics-toggle");
-            if (showDiagnostics)
+            // An explicit disclosure preserves test profiles and diagnostics
+            // without presenting them as competing game modes or save slots.
+            var developer=Card(parent,"player-dev-disclosure-220");
+            Text(developer,"DEVELOPER OPTIONS","eyebrow");
+            var reveal=Button(developer,
+                showDeveloperTools?"HIDE DEVELOPER TOOLS  −":"SHOW DEVELOPER TOOLS  +",
+                ()=>showDeveloperTools=!showDeveloperTools);
+            reveal.AddToClassList("player-dev-toggle-220");
+            if(showDeveloperTools)
             {
-                Text(tools, PlaytestRevision.Id + " · " + PlaytestRevision.Features, "detail");
-                BuildDiagnostics(tools);
-                Text(tools, "Units, maps and badges are temporary abstract test content.", "detail");
+                Text(developer,"Separate testing profiles are retained; switching never migrates or erases saved progress.","hint");
+                if(menuView.Phase==MissionFlowPhase.Selection)
+                {
+                    if(wildlifeStudy)
+                    {
+                        Button(developer,"OPEN ORIGINAL PLAYTEST PROFILE  ›",OpenCampaignPrototypeFromHome);
+                        Button(developer,"OPEN WORLD FIVE MISSIONS 11–14 STUDY  ›",OpenEncounterVarietyFromHome);
+                        Button(developer,"OPEN WORLD FIVE ACT ONE STUDY  ›",OpenActOneFromHome);
+                    }
+                    else
+                    {
+                        Button(developer,"OPEN FULL WORLD FIVE CAMPAIGN  ›",OpenWildlifeFromHome);
+                        Button(developer,"SWITCH ORIGINAL / TEN-MISSION TEST  ›",OpenCampaignPrototypeFromHome);
+                    }
+                    if(!worldFiveSlice)
+                        Button(developer,"QUICK COMBAT TEST  ›",()=>SelectMission("fixture-mixed"));
+                }
+                else
+                    Text(developer,"Finish or explicitly end the saved battle and claim any result before switching profiles.","hint");
+                var tools = Card(developer, "shell-diagnostics-card");
+                Text(tools, "PLAYTEST DIAGNOSTICS", "eyebrow");
+                var toggle = Button(tools,
+                    showDiagnostics ? "Hide diagnostics  −" : "Show diagnostics  +",
+                    () => showDiagnostics = !showDiagnostics);
+                toggle.AddToClassList("shell-diagnostics-toggle");
+                if (showDiagnostics)
+                {
+                    Text(tools, PlaytestRevision.Id + " · " + PlaytestRevision.Features, "detail");
+                    BuildDiagnostics(tools);
+                }
             }
         }
         private static string AbilityName(AbilitySlot slot) => slot == AbilitySlot.NormalAttack ? "Attack" : slot == AbilitySlot.Main ? "Main ability" : slot == AbilitySlot.Passive ? "Passive" : "Signature";
