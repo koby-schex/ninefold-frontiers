@@ -82,6 +82,12 @@ namespace Ninefold.Presentation
         private bool playableBondScope;
         private string rescueSubjectId;
         private readonly GameObject destination, selection, inspection, impact, statusPulse;
+        // Separate pooled cues keep the active squad unit, inspected target,
+        // and currently actionable mission objective visually distinct.
+        private readonly GameObject activeEcho, inspectedEcho, objectiveBeacon;
+        private readonly Dictionary<string, bool> objectiveBeaconAvailable =
+            new Dictionary<string, bool>(StringComparer.Ordinal);
+        private string highlightedObjectiveId;
         private readonly GameObject impactBurst;
         private readonly GameObject abilityRing;
         private readonly GameObject windupRing, shockwaveRing;
@@ -235,6 +241,11 @@ namespace Ninefold.Presentation
             selection = MarkerRing("Active unit halo · open center",active,.95f);
             var white = Make(new Color(.9f,.96f,1f));
             inspection = MarkerRing("Inspected unit halo · open center",white,1.15f);
+            activeEcho = MarkerRing("Active unit · second quiet rim",active,1.14f);
+            inspectedEcho = MarkerRing("Inspected unit · quiet rim",white,1.32f);
+            objectiveBeacon = MarkerRing("Active mission objective · rising marker",gold,.70f);
+            activeEcho.SetActive(false); inspectedEcho.SetActive(false);
+            objectiveBeacon.SetActive(false);
             impact = Primitive("Action impact",PrimitiveType.Sphere,Vector3.zero,Vector3.one*.2f,gold);
             impactRenderer = impact.GetComponent<Renderer>();
             impact.SetActive(false);
@@ -409,10 +420,22 @@ namespace Ninefold.Presentation
             foreach (var item in feedback) surface.Add(item.Label);
             var actor = view.Units.FirstOrDefault(u => u.Id == view.Activation?.UnitId && u.Position.HasValue);
             selection.SetActive(actor != null);
-            if (actor != null) selection.transform.position = Vector(actor.Position.Value) + Vector3.up * .04f;
+            activeEcho.SetActive(actor != null);
+            if (actor != null)
+            {
+                selection.transform.position = Vector(actor.Position.Value) + Vector3.up * .04f;
+                activeEcho.transform.position = Vector(actor.Position.Value) + Vector3.up * .031f;
+            }
             var inspected = view.Units.FirstOrDefault(u=>u.Id==interaction.SelectedUnitId && u.Position.HasValue && u.IsEligible);
             inspection.SetActive(inspected != null && inspected.Id != actor?.Id);
-            if (inspected != null) inspection.transform.position = Vector(inspected.Position.Value)+Vector3.up*.025f;
+            inspectedEcho.SetActive(inspected != null && inspected.Id != actor?.Id);
+            if (inspected != null)
+            {
+                inspection.transform.position = Vector(inspected.Position.Value)+Vector3.up*.025f;
+                inspectedEcho.transform.position = Vector(inspected.Position.Value)+Vector3.up*.018f;
+            }
+            highlightedObjectiveId=null;
+            objectiveBeaconAvailable.Clear();
             foreach (var pair in objectiveLabels)
             {
                 var state = view.Objectives.First(o=>o.Id==pair.Key);
@@ -452,9 +475,18 @@ namespace Ninefold.Presentation
                         ? "GUARD " + state.Progress + "/" + state.Required :
                     state.Status == ObjectiveStatus.Active ? "◎" :
                     state.Status == ObjectiveStatus.Completed ? "✓" : "×";
-                pair.Value.EnableInClassList("objective-ready",available?.CanInteract == true);
+                bool canInteract=available?.CanInteract==true;
+                pair.Value.EnableInClassList("objective-ready",canInteract);
+                objectiveBeaconAvailable[pair.Key]=canInteract && showMarker &&
+                    state.Status==ObjectiveStatus.Active;
+                if(highlightedObjectiveId==null && objectiveBeaconAvailable[pair.Key])
+                    highlightedObjectiveId=pair.Key;
                 surface.Add(pair.Value);
             }
+            objectiveBeacon.SetActive(highlightedObjectiveId!=null);
+            if(highlightedObjectiveId!=null &&
+                objectivePositions.TryGetValue(highlightedObjectiveId,out var beaconPoint))
+                objectiveBeacon.transform.position=new Vector3(beaconPoint.x,.075f,beaconPoint.z);
             path.positionCount = 0; destination.SetActive(false);
             if (intent?.Kind == IntentKind.Movement && actor != null)
             {
@@ -1121,6 +1153,24 @@ namespace Ninefold.Presentation
                 float pulse=1f+Mathf.Sin(Time.unscaledTime*3.4f)*.045f;
                 destination.transform.localScale=new Vector3(.70f*pulse,1f,.70f*pulse);
             }
+            // Independent low-amplitude rhythms emphasize selection and the
+            // exact interactable objective without overpowering unit silhouettes.
+            if(activeEcho.activeSelf)
+            {
+                float pulse=1f+.045f*Mathf.Sin(Time.unscaledTime*1.9f);
+                activeEcho.transform.localScale=new Vector3(1.14f*pulse,1f,1.14f*pulse);
+                activeEcho.transform.Rotate(0f,5f*Time.unscaledDeltaTime,0f,Space.World);
+            }
+            if(inspectedEcho.activeSelf)
+            {
+                float pulse=1f+.035f*Mathf.Sin(Time.unscaledTime*1.5f+1.2f);
+                inspectedEcho.transform.localScale=new Vector3(1.32f*pulse,1f,1.32f*pulse);
+            }
+            if(objectiveBeacon.activeSelf)
+            {
+                float pulse=1f+.12f*Mathf.Sin(Time.unscaledTime*2.1f);
+                objectiveBeacon.transform.localScale=new Vector3(.72f*pulse,1f,.72f*pulse);
+            }
             // Camera/arena bounds remain fixed. Ambient material studies are
             // drawn beyond unit centers and never create gameplay geometry.
             if(!isActionPlayback)
@@ -1273,6 +1323,8 @@ namespace Ninefold.Presentation
             path.positionCount = 0; range.positionCount = 0; destination.SetActive(false);
             abilityArc.positionCount=0; abilityEcho.positionCount=0;
             inspection.SetActive(false); impact.SetActive(false); statusPulse.SetActive(false);
+            activeEcho.SetActive(false);inspectedEcho.SetActive(false);
+            objectiveBeacon.SetActive(false);
             impactBurst.SetActive(false); abilityRing.SetActive(false);
             windupRing.SetActive(false); shockwaveRing.SetActive(false);
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
@@ -1632,6 +1684,9 @@ namespace Ninefold.Presentation
             foreach (var item in feedback) item.Label.RemoveFromHierarchy(); feedback.Clear();
             impactBurst.SetActive(false); abilityRing.SetActive(false);
             windupRing.SetActive(false); shockwaveRing.SetActive(false);
+            activeEcho.SetActive(false); inspectedEcho.SetActive(false);
+            objectiveBeacon.SetActive(false); highlightedObjectiveId=null;
+            objectiveBeaconAvailable.Clear();
             abilityArc.positionCount=0;abilityEcho.positionCount=0;
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
             world.SetActive(false); camera.enabled = true; camera.rect = new Rect(0, 0, 1, 1);
