@@ -1483,6 +1483,15 @@ namespace Ninefold.Presentation
                 Text(details, "Next: " + string.Join(" → ", b.UpcomingTurns.Take(4).Select(BattleActorName)), "detail");
                 var inspected = b.Units.FirstOrDefault(u => u.Id == battleView.SelectedUnitId) ?? actor;
                 if (inspected?.Health != null) Text(details, BattleActorName(inspected.Id) + " · HP " + inspected.Health.CurrentHealth + "/" + inspected.Health.MaximumHealth + " · Armor " + inspected.EffectiveArmor, "detail");
+                if (inspected?.IsEnemyControlled == true)
+                {
+                    var threat=BattleEnemyThreat(inspected.Id);
+                    if(threat!=null)
+                    {
+                        Text(details,"ENEMY PROFILE · "+threat.Role,"section");
+                        Text(details,threat.Readout,"detail");
+                    }
+                }
                 Text(details, "PASSIVE · " + (actor == null ? "No active unit" :
                     catalog.Units.TryGetValue(actor.Id,out var unitDefinition) &&
                     catalog.Kits.TryGetValue(unitDefinition.KitId,out var kitDefinition) &&
@@ -1546,7 +1555,7 @@ namespace Ninefold.Presentation
             Text(current, "ACTIVE  " + BattleActorName(active?.Id), "mobile-actor-name");
             Text(current, (b.Activation?.MovementRemaining.ToString("0.#") ?? "0") + " MOVE",
                 "mobile-actor-move");
-            Text(current, b.Activation?.PrimaryActionAvailable == true ? "READY" : "USED",
+            Text(current, b.Activation?.PrimaryActionAvailable == true ? "ACTION READY" : "ACTION SPENT",
                 "mobile-actor-action");
             if (active?.Health != null)
             {
@@ -1566,10 +1575,9 @@ namespace Ninefold.Presentation
                     BattleActorName(inspected.Id), "mobile-inspected-name");
                 var threat=BattleEnemyThreat(inspected.Id);
                 if(threat!=null)
-                {
-                    Text(selected,"THREAT · "+threat.Role,"ashbound-threat-role");
-                    Text(selected,threat.Readout,"ashbound-threat-readout");
-                }
+                    Text(selected, "THREAT · " + threat.Role, "ashbound-threat-role");
+                // Long threat narration belongs in the expanded inspection
+                // overlay. The always-visible dock stays compact on phones.
                 if (inspected.Health != null)
                     Text(selected, "HP " + inspected.Health.CurrentHealth + "/" +
                         inspected.Health.MaximumHealth + "  •  ARM " +
@@ -1601,6 +1609,9 @@ namespace Ninefold.Presentation
             {
                 // Normal attacks are touch-only: tap to inspect, then
                 // double-tap an enemy to preview and commit safely.
+                // Record unavailable reasons once per dock, instead of
+                // stacking an independent message under each ability.
+                var unavailable = new List<string>();
                 foreach (var a in b.Actions.Where(a => a.Slot == AbilitySlot.Main ||
                     a.Slot == AbilitySlot.Signature))
                 {
@@ -1616,13 +1627,15 @@ namespace Ninefold.Presentation
                     // A disabled ability must explain itself *on a phone*;
                     // hover-only tooltips cannot be the sole source of status.
                     if (ready && !a.CanSelect)
-                        Text(controls,title + " · " + readiness,
-                            "mobile-battle-feedback");
+                        unavailable.Add(title + " · " + readiness);
                     button.EnableInClassList("selected", battleView.SelectedAbility == slot);
                 }
                 var passive = Button(row, "ⓘ", () => battleDetails = !battleDetails);
                 passive.AddToClassList("mobile-passive-button");
                 passive.tooltip = AbilityName(AbilitySlot.Passive) + " · Passive and unit details";
+                if (ready && unavailable.Count > 0)
+                    Text(controls, string.Join("    /    ", unavailable),
+                        "mobile-ability-availability-224");
             }
             // Reuse the authoritative active rescue objective instead of a
             // missing local rescue variable. A rescued passenger is carried
@@ -1653,7 +1666,7 @@ namespace Ninefold.Presentation
             if (battleRejection != null)
                 Text(controls, battleRejection, "mobile-battle-feedback");
             else if (battleView.Pending != null)
-                Text(controls, "Tap target again to confirm", "mobile-battle-feedback");
+                Text(controls, "Review target, then CONFIRM or CANCEL", "mobile-battle-feedback");
         }
 
         private void Pick(Vector2 panelPosition)
