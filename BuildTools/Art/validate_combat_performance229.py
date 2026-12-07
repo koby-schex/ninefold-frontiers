@@ -30,7 +30,7 @@ check('t-.55f' in profile and
       't-.48f' in profile,
       "All distinct visual timings must share the current .55 impact event")
 check("float.IsFinite(timeline)" in profile and
-      "Math.Clamp(Brace*.55f+Strike*.90f+Recovery*.26f,0f,1f)" in profile and
+      "Math.Max(0f,Math.Min(1f,Brace*.55f+Strike*.90f+Recovery*.26f))" in profile and
       "if(!acting&&!struck)return new Frame(0,0,0,0);" in profile,
       "Frames must reject invalid timelines, stay bounded and have a neutral rest")
 check("WorldFiveCombatPerformance229.Bond(" in battle and
