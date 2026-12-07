@@ -783,6 +783,13 @@ namespace Ninefold.Presentation
             float brace=layers.Anticipation*.65f;
             float lunge=layers.FollowThrough;
             float recovery=layers.Recovery;
+            var performance=WorldFiveCombatPerformance229.Ashbound(
+                token.AshboundKind,phase,attacking,false);
+            // Equipment-specific action accents are secondary to the
+            // existing layered motion and never shift the .55 hit event.
+            float instrumentWindup=performance.Brace*.22f;
+            float instrumentRelease=performance.Strike*.25f;
+            float instrumentRecover=performance.Recovery*.18f;
             if(token.OrganicCore!=null)
             {
                 var core=token.OrganicCore;
@@ -791,7 +798,8 @@ namespace Ninefold.Presentation
                     (wrecker?-4.4f:castigator?-6.3f:
                         seer?-5.0f:witness?-3.7f:-8f)*lunge+
                         2.8f*brace+1.7f*gait+
-                        recovery*(wrecker?1.7f:2.2f),
+                        recovery*(wrecker?1.7f:2.2f)+
+                        instrumentWindup*2f-instrumentRelease*2.2f,
                     (moving?3.0f*gait:idle*.8f),1.5f*gait);
                 if(token.OrganicHead!=null)
                     token.OrganicHead.localRotation=Quaternion.Euler(
@@ -799,17 +807,20 @@ namespace Ninefold.Presentation
                         (seer?-4f:witness?2f:-3f)*brace-2.4f*gait,
                         (seer?-6f:witness?3f:castigator?-4f:-2f)*gait,
                         idle*(seer?2.4f:witness?1.2f:1.7f)+
-                        1.7f*lunge-recovery*(seer?1.6f:1.2f));
+                        1.7f*lunge-recovery*(seer?1.6f:1.2f)+
+                        instrumentRecover*(seer?3.0f:1.4f));
                 if(token.OrganicArmLeft!=null)
                     token.OrganicArmLeft.localRotation=Quaternion.Euler(
                         -gait*14f+lunge*(wrecker?6f:seer?17f:witness?20f:11f)+
-                        brace*(witness?9f:seer?7f:5f),
+                        brace*(witness?9f:seer?7f:5f)+
+                        instrumentWindup*(witness?8f:3f),
                         witness ? -5f*lunge : 0f,2.4f*gait);
                 if(token.OrganicArmRight!=null)
                     token.OrganicArmRight.localRotation=Quaternion.Euler(
                         gait*14f-lunge*(wrecker?20f:castigator?29f:
                             seer?24f:witness?11f:37f)-
-                        brace*(wrecker?10f:castigator?17f:seer?11f:8f),
+                        brace*(wrecker?10f:castigator?17f:seer?11f:8f)-
+                        instrumentRelease*(castigator?10f:wrecker?5f:7f),
                         (castigator?-9f:seer?-7f:-3.5f)*lunge,-2.5f*gait);
                 if(token.OrganicLegLeft!=null)
                     token.OrganicLegLeft.localRotation=Quaternion.Euler(gait*21f,0,0);
@@ -823,7 +834,7 @@ namespace Ninefold.Presentation
                 if(token.OrganicLegRight!=null)
                     token.OrganicLegRight.localPosition=new Vector3(.15f,
                         -.32f+(moving?Mathf.Max(0,-gait)*.038f:0),-.02f);
-                float distalAction=lunge+brace*.45f;
+                float distalAction=lunge+brace*.45f+instrumentRelease*.35f;
                 // The delayed recoil does not produce a second hit; it
                 // simply returns the attached right/left anatomy to rest.
                 PoseAshboundDistal(token,gait,distalAction,0f,0f);
@@ -1490,9 +1501,12 @@ namespace Ninefold.Presentation
                         bool protect=acting&&healed || isImpactTarget&&healed;
                         float dead=newlyDefeated && isImpactTarget?strike:0f;
                         float movementEnvelope=travelling?Mathf.Sin(moveTime*Mathf.PI):0f;
+                        var performance=WorldFiveCombatPerformance229.Bond(
+                            token.BondVisual.Kind,t,acting,
+                            isImpactTarget&&(damaged||effect?.Status?.Applies==true));
                         token.BondVisual.Pose(moveTime*2.5f,movementEnvelope,
-                            acting?Mathf.Sin(t*Mathf.PI):0f,
-                            isImpactTarget&&(damaged||effect?.Status?.Applies==true)?impactEnvelope:0f,
+                            performance.Action,
+                            performance.Hit,
                             dead,0f,PlayableBondRig.Shelter(t,protect));
                         if(travelling&&!acting)
                         {
