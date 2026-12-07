@@ -28,6 +28,8 @@ internal static partial class Program
             PlayableCreatureMotionProfiles);
         yield return ("Each bonded species has distinct bounded source-body lag without invented locomotor limbs",
             PlayableMotionLag214);
+        yield return ("Four bond performance profiles preserve the original impact timing and zero neutral rest",
+            BondCombatPerformance229);
         yield return ("Live Vaskel and Tervan sculpt finishing adds bounded real vertex relief without changing canon parts",
             PlayableSculptedGeometry);
         yield return ("Source sculpt relief tapers into anatomical attachment regions without changing partner parts",
@@ -432,6 +434,46 @@ internal static partial class Program
         foreach(var kind in new[]{rift,burden})
             Equal(innerLimb,PlayableBondSculptFinish.RefinePosition(
                 kind,"Avarin_Torso",innerLimb,n));
+    }
+
+
+    private static void BondCombatPerformance229()
+    {
+        var amplitudes=new HashSet<string>(StringComparer.Ordinal);
+        foreach(R.Bond kind in Enum.GetValues(typeof(R.Bond)))
+        {
+            var rest=WorldFiveCombatPerformance229.Bond(kind,.6f,false,false);
+            if(rest.Action!=0f||rest.Hit!=0f||rest.Brace!=0f)
+                throw new Exception(kind+" has spontaneous combat animation.");
+            var start=WorldFiveCombatPerformance229.Bond(kind,0f,true,true);
+            var brace=WorldFiveCombatPerformance229.Bond(kind,.35f,true,false);
+            var impact=WorldFiveCombatPerformance229.Bond(kind,.55f,true,true);
+            var follow=WorldFiveCombatPerformance229.Bond(kind,.70f,true,true);
+            var end=WorldFiveCombatPerformance229.Bond(kind,1f,true,true);
+            if(start.Action!=0f||start.Hit!=0f||end.Action!=0f||
+               end.Hit!=0f||brace.Brace<=0f||impact.Brace<=0f||
+               impact.Strike!=0f||impact.Hit!=0f||
+               follow.Strike<=0f||follow.Hit<=0f)
+                throw new Exception(kind+" has incorrect anticipation, 55% impact, or recovery.");
+            foreach(var frame in new[]{start,brace,impact,follow,end})
+                if(frame.Action<0f||frame.Action>1f||frame.Hit<0f||
+                   frame.Hit>1f||frame.Strike<0f||frame.Strike>1f)
+                    throw new Exception(kind+" visual movement exceeds bounded envelope.");
+            amplitudes.Add(follow.Strike.ToString("R"));
+        }
+        if(amplitudes.Count!=4)
+            throw new Exception("Distinct creatures share a cloned action animation.");
+        if(R.Limbs(R.Bond.Riftwalker)!=0||
+           R.Limbs(R.Bond.Burdenbeast)!=8||
+           R.Limbs(R.Bond.GreatStrider)!=4||
+           R.Limbs(R.Bond.LivingVeil)!=0)
+            throw new Exception("Bond performance cannot alter species anatomy.");
+        try
+        {
+            WorldFiveCombatPerformance229.Bond(R.Bond.Riftwalker,float.NaN,true,true);
+            throw new Exception("Non-finite animation timeline accepted.");
+        }
+        catch(ArgumentOutOfRangeException) { }
     }
 
     private static void PlayableLivingMotion()
