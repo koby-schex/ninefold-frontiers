@@ -43,6 +43,7 @@ jobs:
       - run: python BuildTools/validate_unity_compile_regressions219.py
       - run: python BuildTools/Art/validate_player_shell220.py
       - run: python BuildTools/Art/validate_living_battlefields221.py
+      - run: python BuildTools/Art/validate_unit_motion_combat_fx222.py
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
       - run: python BuildTools/Art/validate_ashbound_final_pair_runtime.py
