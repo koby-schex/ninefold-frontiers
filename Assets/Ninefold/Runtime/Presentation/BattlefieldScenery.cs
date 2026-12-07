@@ -20,7 +20,12 @@ namespace Ninefold.Presentation
         public Material ExteriorHazeMaterial=>palette[(int)Plan.Surface.FarHaze];
         private readonly List<Mesh> meshes=new List<Mesh>();
         private readonly Material[] palette=new Material[Enum.GetValues(typeof(Plan.Surface)).Length];
+        // Three scene-independent, cached geological textures are selected
+        // per authored mood, rather than recoloring the same flat pattern.
+        // Each is allocated once per battle renderer, never per mission.
         private readonly Texture2D mineral,normal;
+        private readonly Texture2D fractureMineral,fractureNormal;
+        private readonly Texture2D basinMineral,basinNormal;
         private readonly Material floorSurface,coverSurface;
         private Color restingThreads,restingSlowEdge,restingOuterRidge;
         private bool hasScene;
@@ -40,7 +45,11 @@ namespace Ninefold.Presentation
                 if(m.HasProperty("_Metallic"))m.SetFloat("_Metallic",0);
                 palette[i]=m;
             }
-            mineral=CreateMineralMap(false);normal=CreateMineralMap(true);
+            mineral=CreateMineralMap(false,0);normal=CreateMineralMap(true,0);
+            fractureMineral=CreateMineralMap(false,1);
+            fractureNormal=CreateMineralMap(true,1);
+            basinMineral=CreateMineralMap(false,2);
+            basinNormal=CreateMineralMap(true,2);
             foreach(var m in palette)
             {
                 var name=m.name;
@@ -68,24 +77,40 @@ namespace Ninefold.Presentation
             return Mathf.Lerp(Mathf.Lerp(Sample(a,b),Sample(a+1,b),s),
                 Mathf.Lerp(Sample(a,b+1),Sample(a+1,b+1),s),t);
         }
-        private static float Height(int x,int y,int size)
+        private static float Height(int x,int y,int size,int variety)
         {
             // Periodic integer tile sampling. Paired scalar and tangent-space
             // maps share the same physical grain/vein pattern across UV seams.
             float u=2f*Mathf.PI*x/size,v=2f*Mathf.PI*y/size;
-            float warp=Mathf.Sin(v*3+Mathf.Sin(u*2)*1.2f);
-            float bands=Mathf.Pow(.5f+.5f*Mathf.Sin(u*6+warp*.9f+v*2),9);
-            float fine=.5f*Mathf.Sin(u*37+v*29)+.28f*Mathf.Sin(v*67-u*41)+.22f*Mathf.Sin(u*83+v*71);
-            float weathering=.09f*(TileNoise(x,y,size,7,19)-.5f)+
-                .048f*(TileNoise(x,y,size,23,71)-.5f)+.024f*(TileNoise(x,y,size,61,131)-.5f);
-            return .5f+.07f*Mathf.Sin(u*3+v*2)+.045f*Mathf.Sin(v*7-u*5)+.085f*bands+.026f*fine+weathering;
+            // Integer frequencies make all variants tile without hard UV
+            // seams at the edge of a repeated normal/albedo texture.
+            float tilt=variety==1 ? 2f : 1f;
+            float warp=Mathf.Sin(v*(3f+variety)+Mathf.Sin(u*2f)*1.2f);
+            float bands=Mathf.Pow(.5f+.5f*Mathf.Sin(
+                u*(6f+variety*2f)+warp*(variety==2?1.45f:.9f)+v*2f),9f);
+            float fine=.5f*Mathf.Sin(u*37f*tilt+v*29f)+
+                .28f*Mathf.Sin(v*67f-u*(variety==1 ? 20f : 41f))+
+                .22f*Mathf.Sin(u*83f+v*71f*tilt);
+            uint offset=(uint)variety*101u;
+            float weathering=.09f*(TileNoise(x,y,size,7,19u+offset)-.5f)+
+                .048f*(TileNoise(x,y,size,23,71u+offset)-.5f)+
+                .024f*(TileNoise(x,y,size,61,131u+offset)-.5f);
+            // Fractures are sharp and elongated; basins are broad, mellow
+            // strata. Tile-periodic frequencies preserve seam-free sampling.
+            float fracture=variety==1?
+                .063f*Mathf.Pow(Mathf.Abs(Mathf.Sin(u*11f+v*3f+warp)),13f):0f;
+            float basin=variety==2?
+                .065f*Mathf.Sin(u*2f+v*4f)+.032f*Mathf.Sin(v*8f-u*2f):0f;
+            return .5f+.07f*Mathf.Sin(u*3f+v*2f)+
+                .045f*Mathf.Sin(v*7f-u*5f)+
+                .085f*bands+.026f*fine+weathering+fracture+basin;
         }
-        private static Texture2D CreateMineralMap(bool bump)
+        private static Texture2D CreateMineralMap(bool bump,int variety)
         {
             const int size=256;
             var pixels=new Color32[size*size];
             var height=new float[size*size];
-            for(int y=0;y<size;y++)for(int x=0;x<size;x++)height[y*size+x]=Height(x,y,size);
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)height[y*size+x]=Height(x,y,size,variety);
             float At(int x,int y)=>height[(y%size+size)%size*size+(x%size+size)%size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
@@ -103,12 +128,14 @@ namespace Ninefold.Presentation
                 {
                     float shade=Mathf.Clamp01(.58f+h*.38f);
                     byte Channel(float a)=>(byte)Mathf.RoundToInt(Mathf.Clamp01(a)*255f);
-                    pixels[y*size+x]=new Color32(Channel(shade),Channel(shade*.985f),Channel(shade),255);
+                    float chroma=variety==1 ? .974f : variety==2 ? 1.013f : .985f;
+                    pixels[y*size+x]=new Color32(Channel(shade),
+                        Channel(shade*chroma),Channel(shade),255);
                 }
             }
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,bump)
             {
-                name=bump?"Mineral strata tangent surface":"Mineral strata albedo",
+                name=(bump?"Mineral strata tangent / ":"Mineral strata albedo / ")+variety,
                 wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=2
             };
             texture.SetPixels32(pixels);texture.Apply(true,true);return texture;
@@ -117,6 +144,28 @@ namespace Ninefold.Presentation
         {
             ClearMeshes();
             for(int i=0;i<palette.Length;i++)palette[i].color=ColorOf(scene.Palette[i]);
+            // Keep the authored mood authoritative. World Five's deep
+            // fractures and mineral basins now have genuinely different
+            // surface grain; neutral fixtures keep the existing treatment.
+            int variant=scene.Mood==Plan.Mood.DeepFracture ||
+                scene.Mood==Plan.Mood.BrokenTerrace?1:
+                scene.Mood==Plan.Mood.MineralBasin ||
+                scene.Mood==Plan.Mood.VioletShelves?2:0;
+            Texture2D chosenAlbedo=variant==1?fractureMineral:
+                variant==2?basinMineral:mineral;
+            Texture2D chosenNormal=variant==1?fractureNormal:
+                variant==2?basinNormal:normal;
+            foreach(var surface in palette)
+            {
+                var name=surface.name;
+                if(name.EndsWith("Rim",StringComparison.Ordinal) ||
+                    name.EndsWith("SlowEdge",StringComparison.Ordinal) ||
+                    name.EndsWith("Threads",StringComparison.Ordinal) ||
+                    name.EndsWith("FarHaze",StringComparison.Ordinal))continue;
+                surface.mainTexture=chosenAlbedo;
+                if(surface.HasProperty("_BumpMap"))
+                    surface.SetTexture("_BumpMap",chosenNormal);
+            }
             // Mood-aware contrast from the existing authored palette: seam
             // and crown highlights stand apart from rock and cover without
             // recoloring a unit, gameplay marker or named canon location.
@@ -134,7 +183,12 @@ namespace Ninefold.Presentation
             }
             floorSurface.color=ColorOf(scene.Palette[(int)Plan.Surface.Floor]);
             coverSurface.color=ColorOf(scene.Palette[(int)Plan.Surface.Cover]);
-            floorSurface.mainTexture=mineral;coverSurface.mainTexture=mineral;
+            floorSurface.mainTexture=chosenAlbedo;
+            coverSurface.mainTexture=chosenAlbedo;
+            if(floorSurface.HasProperty("_BumpMap"))
+                floorSurface.SetTexture("_BumpMap",chosenNormal);
+            if(coverSurface.HasProperty("_BumpMap"))
+                coverSurface.SetTexture("_BumpMap",chosenNormal);
             floorSurface.mainTextureScale=Vector2.one;coverSurface.mainTextureScale=Vector2.one;
             restingThreads=palette[(int)Plan.Surface.Threads].color;
             restingSlowEdge=palette[(int)Plan.Surface.SlowEdge].color;
@@ -190,6 +244,8 @@ namespace Ninefold.Presentation
             ClearMeshes();
             foreach(var m in palette)Object.Destroy(m);
             Object.Destroy(mineral);Object.Destroy(normal);
+            Object.Destroy(fractureMineral);Object.Destroy(fractureNormal);
+            Object.Destroy(basinMineral);Object.Destroy(basinNormal);
         }
     }
 }

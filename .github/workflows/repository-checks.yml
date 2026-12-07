@@ -49,6 +49,7 @@ jobs:
       - run: python BuildTools/Art/validate_tactical_hud224.py
       - run: python BuildTools/Art/validate_combat_vfx225.py
       - run: python BuildTools/Art/validate_battle_focus226.py
+      - run: python BuildTools/Art/validate_character_material_depth227.py
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
       - run: python BuildTools/Art/validate_ashbound_final_pair_runtime.py

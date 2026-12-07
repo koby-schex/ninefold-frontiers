@@ -29,7 +29,7 @@ assert 'Shape("Bounded floor"' not in battle and 'Shape("Arena plinth"' not in b
 assert "battle.Map.Obstacles" in radar and "previewObstacles" in ui
 assert "new Plane(Vector3.up, Vector3.zero).Raycast" in battle
 assert "mesh.UploadMeshData(true)" in scenery and "MeshCount=>meshes.Count" in scenery
-assert "TileNoise" in scenery and "CreateMineralMap(true)" in scenery
+assert "TileNoise" in scenery and "CreateMineralMap(true,0)" in scenery and "CreateMineralMap(true,1)" in scenery and "CreateMineralMap(true,2)" in scenery
 assert "BattlefieldArtPlan.Build(map,mission.Id,mission.EnvironmentKey,attempt,mission.ProceduralCover)" in export
 for mood in ("PaleSurvey","VioletShelves","MineralBasin","BrokenTerrace","DeepFracture","Neutral"):
     assert mood in plan
