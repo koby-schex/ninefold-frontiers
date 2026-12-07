@@ -30,6 +30,8 @@ internal static partial class Program
             RosterQuietMotion);
         yield return ("Layered World Five combat visual envelopes preserve windup, impact and exact neutral recovery",
             BattleMotionLayers214);
+        yield return ("Six Ashbound combat performances preserve existing 55% hit cues with role-specific response",
+            AshboundCombatPerformance229);
         yield return ("Paused and unfocused mobile sessions recover once, after both foreground signals return",
             PlaytestForegroundRecovery217);
         yield return ("Six Ashbound body fields preserve distinct bounded source anatomy, face clearance and motion bones",
@@ -38,6 +40,33 @@ internal static partial class Program
             NativeQualityAudit211);
         yield return ("All six Ashbound and two wildlife preserve distinct local structural anatomy without face obstruction",
             NativeStructural213);
+    }
+
+
+    private static void AshboundCombatPerformance229()
+    {
+        var amplitude=new HashSet<string>(StringComparer.Ordinal);
+        for(int role=0;role<6;role++)
+        {
+            var quiet=WorldFiveCombatPerformance229.Ashbound(role,.7f,false,false);
+            var windup=WorldFiveCombatPerformance229.Ashbound(role,.35f,true,false);
+            var impact=WorldFiveCombatPerformance229.Ashbound(role,.55f,true,true);
+            var active=WorldFiveCombatPerformance229.Ashbound(role,.69f,true,true);
+            var rested=WorldFiveCombatPerformance229.Ashbound(role,1f,true,true);
+            if(quiet.Action!=0f||quiet.Hit!=0f||windup.Brace<=0f||
+               impact.Strike!=0f||impact.Hit!=0f||active.Strike<=0f||
+               active.Hit<=0f||rested.Action!=0f||rested.Hit!=0f)
+                throw new Exception("Ashbound role "+role+" has invalid cosmetic combat timing.");
+            amplitude.Add(active.Strike.ToString("R"));
+        }
+        if(amplitude.Count<4)
+            throw new Exception("Ashbound role-specific attack identity lost.");
+        try
+        {
+            WorldFiveCombatPerformance229.Ashbound(7,.5f,true,true);
+            throw new Exception("Unknown Ashbound assignment accepted.");
+        }
+        catch(ArgumentOutOfRangeException) { }
     }
 
     private static void NativeStructural213()
