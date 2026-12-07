@@ -80,6 +80,7 @@ namespace Ninefold.Presentation
         private readonly GameObject destination, selection, inspection, impact, statusPulse;
         private readonly GameObject impactBurst;
         private readonly GameObject abilityRing;
+        private readonly GameObject windupRing, shockwaveRing;
         private readonly Transform[] impactShards = new Transform[8];
         private readonly Renderer[] impactShardRenderers = new Renderer[8];
         private readonly Renderer impactRenderer;
@@ -250,6 +251,11 @@ namespace Ninefold.Presentation
             // damaging impacts without adding another light or particle system.
             abilityRing = MarkerRing("Committed ability recovery ring",friendly,1f);
             abilityRing.SetActive(false);
+            // Pooled, ground-anchored readability cues for a real committed
+            // ability; previewing a target never creates these effects.
+            windupRing = MarkerRing("Committed source windup",gold,.72f);
+            shockwaveRing = MarkerRing("Committed impact shockwave",gold,.85f);
+            windupRing.SetActive(false); shockwaveRing.SetActive(false);
             statusPulse = Primitive("Status effect pulse", PrimitiveType.Cylinder, Vector3.zero,
                 new Vector3(.5f,.015f,.5f), Make(new Color(.69f,.43f,.95f)));
             statusPulse.SetActive(false);
@@ -1095,6 +1101,12 @@ namespace Ninefold.Presentation
             // never the authoritative root/collider/target position.
             foreach(var pair in tokens)
             {
+                if(pair.Value.ModelMotion!=null)
+                {
+                    if(!isActionPlayback && pair.Value.Body.activeSelf)
+                        pair.Value.ModelMotion.Tick(Time.unscaledTime);
+                    continue;
+                }
                 if(pair.Value.BondVisual!=null)
                 {
                     if(!isActionPlayback && pair.Value.Body.activeSelf)
@@ -1232,6 +1244,7 @@ namespace Ninefold.Presentation
             path.positionCount = 0; range.positionCount = 0; destination.SetActive(false);
             inspection.SetActive(false); impact.SetActive(false); statusPulse.SetActive(false);
             impactBurst.SetActive(false); abilityRing.SetActive(false);
+            windupRing.SetActive(false); shockwaveRing.SetActive(false);
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
             foreach (var t in tokens.Values) t.TargetRing.SetActive(false);
             // Keep before-state bars visible during playback; reconcile authoritative after-state once finished.
@@ -1369,6 +1382,18 @@ namespace Ninefold.Presentation
                                     -10f*flinch,0,-4f*flinch);
                         }
                     }
+                    if(token.ModelMotion!=null)
+                    {
+                        var fx=pulse?.AbilityEffect;
+                        bool recovered=fx?.Health!=null &&
+                            fx.Health.HealthAfter>fx.Health.HealthBefore;
+                        token.ModelMotion.PosePlayback(moveTime,strike,
+                            movement?.UnitId==before.Id,
+                            pulse?.UnitId==before.Id,
+                            pulse?.TargetId==before.Id,
+                            recovered,
+                            newlyDefeated && pulse?.TargetId==before.Id);
+                    }
                     if(token.BondVisual!=null)
                     {
                         bool travelling=movement?.UnitId==before.Id;
@@ -1404,6 +1429,19 @@ namespace Ninefold.Presentation
                         token.Body.transform.localRotation=Quaternion.Euler(0,0,strike*70);
                     }
                 }
+                // A short expanding source halo makes windup legible even
+                // for prefabs with no authored attack animation controller.
+                if(pulse!=null && strike<=.07f &&
+                    tokens.TryGetValue(pulse.UnitId,out var caster))
+                {
+                    float charge=Mathf.Sin(Mathf.Clamp01(t/.55f)*Mathf.PI);
+                    windupRing.SetActive(true);
+                    windupRing.transform.position=caster.Body.transform.position-
+                        Vector3.up*(caster.Height*.5f-.04f);
+                    float radius=.60f+.29f*charge;
+                    windupRing.transform.localScale=new Vector3(radius,.025f,radius);
+                }
+                else windupRing.SetActive(false);
                 if (pulse != null && strike>0 && tokens.TryGetValue(pulse.UnitId,out var source) && tokens.TryGetValue(pulse.TargetId,out var target))
                 {
                     path.positionCount=2;
@@ -1431,6 +1469,16 @@ namespace Ninefold.Presentation
                     impactBurst.SetActive(!healing);
                     impactBurst.transform.position = target.Body.transform.position;
                     abilityRing.SetActive(healing);
+                    // Shockwave lies on the target's own ground-plane
+                    // anchor and never changes collisions or objective state.
+                    shockwaveRing.SetActive(!healing);
+                    if(!healing)
+                    {
+                        shockwaveRing.transform.position=target.Body.transform.position-
+                            Vector3.up*(target.Height*.5f-.045f);
+                        float wave=.55f+1.10f*strike;
+                        shockwaveRing.transform.localScale=new Vector3(wave,.025f,wave);
+                    }
                     if (healing)
                     {
                         // Purely decorative: the committed Core health delta is
@@ -1475,6 +1523,9 @@ namespace Ninefold.Presentation
                 finishedToken.ModelMotion?.EndMovement();
             path.positionCount=0; impact.SetActive(false); statusPulse.SetActive(false);
             impactBurst.SetActive(false); abilityRing.SetActive(false);
+            windupRing.SetActive(false); shockwaveRing.SetActive(false);
+            foreach(var token in tokens.Values)
+                token.ModelMotion?.ResetPresentation();
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
             isActionPlayback=false;
             Reconcile(update.After);
@@ -1517,6 +1568,7 @@ namespace Ninefold.Presentation
             {token.ModelMotion?.ResetPresentation();token.BondVisual?.Reset();}
             foreach (var item in feedback) item.Label.RemoveFromHierarchy(); feedback.Clear();
             impactBurst.SetActive(false); abilityRing.SetActive(false);
+            windupRing.SetActive(false); shockwaveRing.SetActive(false);
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
             world.SetActive(false); camera.enabled = true; camera.rect = new Rect(0, 0, 1, 1);
         }
