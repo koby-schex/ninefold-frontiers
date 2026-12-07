@@ -53,7 +53,9 @@ check("if(hasApprovedPrefab)" in battle and "else if(isSillrunner||isSeamstalker
       "Array.IndexOf(WorldFiveActOnePrototype.EnemyTemplateIds,actor.UnitId)>=0" in battle,
       "Do not override approved assets or infer wrong enemy identities")
 check("if(ashboundType>=0 && ashboundType<=5)" in battle and
-      "PoseAshboundDistal(token,gait,lunge,0f,0f)" in battle and
+      "WorldFiveMotionLayers214.Sample(phase,attacking)" in battle and
+      "float distalAction=lunge+brace*.45f;" in battle and
+      "PoseAshboundDistal(token,gait,distalAction,0f,0f)" in battle and
       "AshboundRosterMotion.Sample(token.AshboundKind" in battle and
       "PoseAshboundDistal(token,0f,0f,flinch,0f)" in battle and
       "PoseAshboundDistal(token,0f,0f,0f,strike)" in battle and
