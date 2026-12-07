@@ -279,6 +279,8 @@ namespace Ninefold.Presentation
             abilityArc.positionCount=0;
             abilityArc.startWidth=.08f; abilityArc.endWidth=.024f;
             abilityArc.numCapVertices=3;
+            abilityArc.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            abilityArc.receiveShadows=false;
             var echoObject=new GameObject("Committed ability / trailing energy echo");
             echoObject.transform.SetParent(world.transform,false);
             abilityEcho=echoObject.AddComponent<LineRenderer>();
@@ -286,6 +288,8 @@ namespace Ninefold.Presentation
             abilityEcho.positionCount=0;
             abilityEcho.startWidth=.032f; abilityEcho.endWidth=.008f;
             abilityEcho.numCapVertices=2;
+            abilityEcho.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            abilityEcho.receiveShadows=false;
             var fxShader=Shader.Find("Universal Render Pipeline/Unlit");
             if(fxShader==null)fxShader=template.shader;
             abilityDamageInk=new Material(fxShader) { color=new Color(.98f,.72f,.35f) };
