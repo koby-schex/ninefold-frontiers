@@ -24,6 +24,9 @@ namespace Ninefold.Presentation
         private readonly Vector3 restPosition;
         private readonly Quaternion restRotation;
         private readonly float rhythmOffset;
+        private readonly float gaitWeight;
+        private readonly float breathingWeight;
+        private readonly bool hasAuthoredController;
         private static readonly int Moving=Animator.StringToHash("Moving");
         private static readonly int Attack = Animator.StringToHash("Attack");
         private static readonly int Hit = Animator.StringToHash("Hit");
@@ -46,7 +49,18 @@ namespace Ninefold.Presentation
                 modelRoot.transform.Find("Tactical model normalization");
             restPosition=visualPivot==null?Vector3.zero:visualPivot.localPosition;
             restRotation=visualPivot==null?Quaternion.identity:visualPivot.localRotation;
-            rhythmOffset=modelRoot==null?0f:(modelRoot.name.Length%7)*.51f;
+            // A stable per-unit phase avoids identical breathing on five
+            // silhouettes of similar dimensions. Never use randomized state,
+            // allocation or Unity instance IDs in the battle render loop.
+            uint fingerprint=2166136261u;
+            string identity=modelRoot==null?string.Empty:modelRoot.name;
+            unchecked
+            {
+                foreach(char ch in identity) fingerprint=(fingerprint^ch)*16777619u;
+            }
+            rhythmOffset=(fingerprint%997u)*.006f;
+            gaitWeight=.83f+.23f*((fingerprint>>9)%101u)/100f;
+            breathingWeight=.72f+.30f*((fingerprint>>17)%97u)/96f;
             var found = new List<Driver>();
             if (modelRoot != null)
             {
@@ -69,6 +83,7 @@ namespace Ninefold.Presentation
                 }
             }
             drivers = found.ToArray();
+            hasAuthoredController=drivers.Length>0;
         }
 
         public void BeginMovement() => SetMoving(true);
@@ -84,32 +99,46 @@ namespace Ninefold.Presentation
         public void Tick(float unscaledTime)
         {
             if(visualPivot==null)return;
-            float phase=unscaledTime*(1.07f+rhythmOffset*.06f)+rhythmOffset;
+            float phase=unscaledTime*(.97f+gaitWeight*.17f)+rhythmOffset;
             float breath=Mathf.Sin(phase);
-            visualPivot.localPosition=restPosition+Vector3.up*(.019f*breath);
+            // Extra procedural fallback motion is reduced for finished
+            // source-authored rigs; double-driving skeletal animation would
+            // otherwise make their silhouette appear rubbery.
+            float weight=hasAuthoredController?.42f:1f;
+            float settle=.64f*Mathf.Sin(phase*.31f+rhythmOffset*.4f);
+            visualPivot.localPosition=restPosition+
+                Vector3.up*(.022f*breath*breathingWeight*weight);
             visualPivot.localRotation=restRotation*Quaternion.Euler(
-                1.2f*Mathf.Sin(phase*.74f),
-                1.4f*Mathf.Sin(phase*.46f),
-                .75f*Mathf.Sin(phase*.64f));
+                (1.7f*Mathf.Sin(phase*.73f)+.6f*settle)*weight,
+                1.5f*Mathf.Sin(phase*.44f+rhythmOffset)*weight,
+                (1.15f*Mathf.Sin(phase*.68f)+.4f*settle)*weight);
         }
 
         public void PosePlayback(float movementTime,float strike,
             bool moving,bool acting,bool target,bool healing,bool defeated)
         {
             if(visualPivot==null)return;
-            float step=moving?Mathf.Sin(movementTime*Mathf.PI*5f):0f;
-            float windup=acting?Mathf.Sin(Mathf.Clamp01(movementTime)*Mathf.PI):0f;
+            float travel=Mathf.Clamp01(movementTime);
+            float acceleration=travel*travel*(3f-2f*travel);
+            float stride=moving?Mathf.Sin(acceleration*Mathf.PI*6f)*gaitWeight:0f;
+            float footfall=moving?Mathf.Pow(Mathf.Abs(Mathf.Sin(
+                acceleration*Mathf.PI*6f)),1.7f):0f;
+            // A staged anticipation and follow-through remains evident at
+            // tactical camera scale but cannot change any target or hit frame.
+            float brace=acting?Mathf.Sin(Mathf.Clamp01(travel/.55f)*Mathf.PI):0f;
+            float release=acting?Mathf.Sin(Mathf.Clamp01((travel-.55f)/.45f)*Mathf.PI):0f;
             float recoil=target?Mathf.Sin(Mathf.Clamp01(strike)*Mathf.PI):0f;
             float defeat=defeated?Mathf.Clamp01(strike):0f;
-            float lift=moving?Mathf.Abs(step)*.046f:0f;
-            visualPivot.localPosition=restPosition+new Vector3(
-                .025f*step-.065f*recoil,
-                lift+.025f*windup+.045f*(healing?recoil:0f)-.06f*defeat,
-                -.075f*windup+.043f*recoil);
+            float relief=healing?recoil:0f;
+            float weight=hasAuthoredController?.56f:1f;
+            visualPivot.localPosition=restPosition+weight*new Vector3(
+                .036f*stride-.060f*recoil,
+                footfall*.052f-.022f*brace+.026f*release+.038f*relief-.065f*defeat,
+                -.068f*brace+.094f*release+.035f*recoil);
             visualPivot.localRotation=restRotation*Quaternion.Euler(
-                2.4f*step-8f*windup+10f*recoil+16f*defeat,
-                1.7f*step,
-                1.9f*step+(healing?-4f:6f)*recoil);
+                weight*(3.1f*stride-10f*brace+6f*release+11f*recoil+18f*defeat),
+                weight*(2.0f*stride+1.4f*release),
+                weight*(2.6f*stride+6f*recoil-4f*relief));
         }
 
         /// <summary>
