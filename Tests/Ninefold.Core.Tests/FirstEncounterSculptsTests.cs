@@ -32,6 +32,53 @@ internal static partial class Program
             RosterSurfacePlanes);
         yield return ("All eight World Five enemies and wildlife have measurable native model bounds and material coverage",
             NativeQualityAudit211);
+        yield return ("All six Ashbound and two wildlife preserve distinct local structural anatomy without face obstruction",
+            NativeStructural213);
+    }
+
+    private static void NativeStructural213()
+    {
+        // Check the real connected SDF consumed by tactical mesh generation,
+        // not a separate illustrative shape or equipment proxy.
+        var ashbound=new HashSet<int>();
+        for(int role=0;role<6;role++)
+        {
+            var kind=S.Ashbound(role);
+            float shoulder=S.Field(kind,.16f,.27f,-.04f);
+            float abdomen=S.Field(kind,.12f,-.08f,0f);
+            if(!float.IsFinite(shoulder)||!float.IsFinite(abdomen))
+                throw new Exception(kind+" generated non-finite structural anatomy");
+            ashbound.Add((int)Math.Round((shoulder+abdomen)*100000));
+            // The role-specific sculpt must not overtake the original
+            // Avarin face or dislocate the existing skinning landmarks.
+            foreach(var sign in new[]{-1f,1f})
+            {
+                float eye=S.Field(kind,sign*.103f,.692f,.166f);
+                if(eye<-.035f||eye>.06f)
+                    throw new Exception(kind+" new shoulder detail crossed face clearance");
+            }
+            var weights=S.Weights(kind,.16f,.27f,-.04f);
+            if(weights.A<0||weights.B<0||
+                weights.A>=S.BoneCount(kind)||weights.B>=S.BoneCount(kind))
+                throw new Exception(kind+" damaged original joint influence");
+        }
+        if(ashbound.Count<4)
+            throw new Exception("Native Ashbound role silhouettes lost anatomical variation");
+        var stalker=S.Enemy.Seamstalker;
+        var runner=S.Enemy.Sillrunner;
+        float forwardStalker=S.Field(stalker,.10f,.16f,.20f);
+        float forwardRunner=S.Field(runner,.10f,.16f,.20f);
+        if(!float.IsFinite(forwardStalker)||!float.IsFinite(forwardRunner)||
+            Math.Abs(forwardStalker-forwardRunner)<.01f)
+            throw new Exception("Wildlife local torso shapes collapsed or became non-finite");
+        for(int limb=0;limb<6;limb++)
+        foreach(var kind in new[]{stalker,runner})
+        {
+            var hip=S.WildlifeJoint(kind,limb,false);
+            var knee=S.WildlifeJoint(kind,limb,true);
+            if(hip.Any(v=>!float.IsFinite(v))||knee.Any(v=>!float.IsFinite(v)))
+                throw new Exception(kind+" corrupted six-limb joints");
+        }
     }
 
     private static void NativeQualityAudit211()
