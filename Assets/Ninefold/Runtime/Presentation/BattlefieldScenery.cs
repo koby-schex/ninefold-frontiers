@@ -82,12 +82,14 @@ namespace Ninefold.Presentation
             // Periodic integer tile sampling. Paired scalar and tangent-space
             // maps share the same physical grain/vein pattern across UV seams.
             float u=2f*Mathf.PI*x/size,v=2f*Mathf.PI*y/size;
-            float tilt=variety==1?1.8f:variety==2 ? .57f : 1f;
+            // Integer frequencies make all variants tile without hard UV
+            // seams at the edge of a repeated normal/albedo texture.
+            float tilt=variety==1 ? 2f : 1f;
             float warp=Mathf.Sin(v*(3f+variety)+Mathf.Sin(u*2f)*1.2f);
             float bands=Mathf.Pow(.5f+.5f*Mathf.Sin(
                 u*(6f+variety*2f)+warp*(variety==2?1.45f:.9f)+v*2f),9f);
             float fine=.5f*Mathf.Sin(u*37f*tilt+v*29f)+
-                .28f*Mathf.Sin(v*67f-u*41f/tilt)+
+                .28f*Mathf.Sin(v*67f-u*(variety==1 ? 20f : 41f))+
                 .22f*Mathf.Sin(u*83f+v*71f*tilt);
             uint offset=(uint)variety*101u;
             float weathering=.09f*(TileNoise(x,y,size,7,19u+offset)-.5f)+
