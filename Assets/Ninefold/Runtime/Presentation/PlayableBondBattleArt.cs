@@ -38,6 +38,7 @@ namespace Ninefold.Presentation
         internal sealed class Instance
         {
             private readonly R.Plan plan;
+            internal R.Bond Kind => plan.Kind;
             private readonly Transform[] bones;
             private readonly SkinnedMeshRenderer[] morphs;
             internal Instance(R.Plan plan,Transform[] bones,SkinnedMeshRenderer[] morphs)
