@@ -17,10 +17,10 @@ namespace Ninefold.Core.Content
             public readonly float Brace, Strike, Recovery, Hit;
             internal Frame(float brace,float strike,float recovery,float hit)
             { Brace=brace;Strike=strike;Recovery=recovery;Hit=hit; }
-            public float Action => Math.Clamp(Brace*.55f+Strike*.90f+Recovery*.26f,0f,1f);
+            public float Action => Math.Max(0f,Math.Min(1f,Brace*.55f+Strike*.90f+Recovery*.26f));
         }
 
-        private static float Unit(float x)=>Math.Clamp(x,0f,1f);
+        private static float Unit(float x)=>Math.Max(0f,Math.Min(1f,x));
         private static float Smooth(float x)
         {
             x=Unit(x);return x*x*(3f-2f*x);
