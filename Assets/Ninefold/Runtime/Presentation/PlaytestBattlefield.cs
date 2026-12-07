@@ -65,6 +65,10 @@ namespace Ninefold.Presentation
         private readonly Material avarinSkin, avarinMantle, avarinFabric, avarinGear, avarinWake, avarinShadow;
         private readonly Material foragerSkin, foragerFabric, runnerAccent, stalkerAccent;
         private readonly LineRenderer path, range;
+        // Dedicated pooled ability ribbons. The normal movement preview
+        // remains an independent tactical guide and never becomes VFX.
+        private readonly LineRenderer abilityArc, abilityEcho;
+        private readonly Material abilityDamageInk, abilityRecoveryInk, abilityStatusInk;
         private GameObject terrain;
         private readonly BattlefieldScenery scenery;
         private WorldFiveSceneryKit.AmbientField ambientField;
@@ -266,6 +270,31 @@ namespace Ninefold.Presentation
             var rangeObject = new GameObject("Selected ability range"); rangeObject.transform.SetParent(world.transform,false);
             range = rangeObject.AddComponent<LineRenderer>(); range.sharedMaterial = friendly;
             range.startWidth = range.endWidth = .06f; range.useWorldSpace = true; range.positionCount = 0;
+            // Source-to-target energy is an art-only ribbon drawn during a
+            // committed ability event. It cannot intercept hits or movement.
+            var arcObject=new GameObject("Committed ability / curved energy ribbon");
+            arcObject.transform.SetParent(world.transform,false);
+            abilityArc=arcObject.AddComponent<LineRenderer>();
+            abilityArc.useWorldSpace=true;
+            abilityArc.positionCount=0;
+            abilityArc.startWidth=.08f; abilityArc.endWidth=.024f;
+            abilityArc.numCapVertices=3;
+            var echoObject=new GameObject("Committed ability / trailing energy echo");
+            echoObject.transform.SetParent(world.transform,false);
+            abilityEcho=echoObject.AddComponent<LineRenderer>();
+            abilityEcho.useWorldSpace=true;
+            abilityEcho.positionCount=0;
+            abilityEcho.startWidth=.032f; abilityEcho.endWidth=.008f;
+            abilityEcho.numCapVertices=2;
+            var fxShader=Shader.Find("Universal Render Pipeline/Unlit");
+            if(fxShader==null)fxShader=template.shader;
+            abilityDamageInk=new Material(fxShader) { color=new Color(.98f,.72f,.35f) };
+            abilityRecoveryInk=new Material(fxShader) { color=new Color(.33f,.93f,.85f) };
+            abilityStatusInk=new Material(fxShader) { color=new Color(.76f,.55f,.96f) };
+            materials.Add(abilityDamageInk);materials.Add(abilityRecoveryInk);
+            materials.Add(abilityStatusInk);
+            abilityArc.sharedMaterial=abilityDamageInk;
+            abilityEcho.sharedMaterial=abilityDamageInk;
             // Unlit tactical lines stay readable independently of the scene's lighting.
             var unlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (unlit != null)
@@ -1242,6 +1271,7 @@ namespace Ninefold.Presentation
         {
             isActionPlayback=true;
             path.positionCount = 0; range.positionCount = 0; destination.SetActive(false);
+            abilityArc.positionCount=0; abilityEcho.positionCount=0;
             inspection.SetActive(false); impact.SetActive(false); statusPulse.SetActive(false);
             impactBurst.SetActive(false); abilityRing.SetActive(false);
             windupRing.SetActive(false); shockwaveRing.SetActive(false);
@@ -1444,14 +1474,40 @@ namespace Ninefold.Presentation
                 else windupRing.SetActive(false);
                 if (pulse != null && strike>0 && tokens.TryGetValue(pulse.UnitId,out var source) && tokens.TryGetValue(pulse.TargetId,out var target))
                 {
-                    path.positionCount=2;
-                    path.SetPosition(0,source.Body.transform.position);
-                    path.SetPosition(1,target.Body.transform.position);
+                    // The committed hit has a real, controlled timeline.
+                    // Two five-point ribbons convey movement and depth
+                    // without drawing a misleading straight targeting line.
+                    path.positionCount=0;
+                    Vector3 from=source.Body.transform.position+Vector3.up*.12f;
+                    Vector3 to=target.Body.transform.position+Vector3.up*.12f;
+                    Vector3 delta=to-from;
+                    bool healing=pulse.AbilityEffect?.Health!=null &&
+                        pulse.AbilityEffect.Health.HealthAfter>
+                            pulse.AbilityEffect.Health.HealthBefore;
+                    bool hasStatus=pulse.AbilityEffect?.Status?.Applies==true;
+                    var ink=healing?abilityRecoveryInk:
+                        hasStatus && pulse.AbilityEffect.Health==null?
+                            abilityStatusInk:abilityDamageInk;
+                    abilityArc.sharedMaterial=ink; abilityEcho.sharedMaterial=ink;
+                    float span=Mathf.Clamp(delta.magnitude*.17f,.18f,.73f);
+                    float activeWave=Mathf.Clamp01((strike-.04f)/.84f);
+                    int count=6;
+                    abilityArc.positionCount=count; abilityEcho.positionCount=count;
+                    for(int i=0;i<count;i++)
+                    {
+                        float f=i/(float)(count-1);
+                        float bend=Mathf.Sin(f*Mathf.PI)*span;
+                        Vector3 point=Vector3.Lerp(from,to,f)+Vector3.up*bend;
+                        float shimmer=Mathf.Sin(f*14f+strike*21f)*.045f*
+                            Mathf.Sin(f*Mathf.PI);
+                        abilityArc.SetPosition(i,point+Vector3.right*shimmer);
+                        abilityEcho.SetPosition(i,point+Vector3.right*(shimmer+.075f)-
+                            Vector3.up*(.10f*Mathf.Sin(f*Mathf.PI)));
+                    }
+                    abilityArc.startWidth=.055f+.075f*Mathf.Sin(activeWave*Mathf.PI);
+                    abilityEcho.startWidth=.024f+.026f*Mathf.Sin(activeWave*Mathf.PI);
                     impact.SetActive(true); impact.transform.position=target.Body.transform.position;
                     impact.transform.localScale=Vector3.one*(.15f+Mathf.Sin(strike*Mathf.PI)*.6f);
-                    bool healing = pulse.AbilityEffect?.Health != null &&
-                        pulse.AbilityEffect.Health.HealthAfter > pulse.AbilityEffect.Health.HealthBefore;
-                    bool hasStatus = pulse.AbilityEffect?.Status?.Applies == true;
                     // Read the authoritative effect, never guess based on a unit name
                     // or author new damage/status outcomes in the renderer.
                     impactRenderer.sharedMaterial = healing ? friendly :
@@ -1516,12 +1572,19 @@ namespace Ninefold.Presentation
                     }
                     else statusPulse.SetActive(false);
                 }
+                if(pulse==null || strike<=0f || string.IsNullOrEmpty(pulse.TargetId) || !tokens.ContainsKey(pulse.TargetId))
+                {
+                    abilityArc.positionCount=0;
+                    abilityEcho.positionCount=0;
+                }
                 yield return null;
             }
             if (!shown) AddFeedback(update,false);
             if(movement!=null && tokens.TryGetValue(movement.UnitId,out var finishedToken))
                 finishedToken.ModelMotion?.EndMovement();
-            path.positionCount=0; impact.SetActive(false); statusPulse.SetActive(false);
+            path.positionCount=0; abilityArc.positionCount=0;
+            abilityEcho.positionCount=0;
+            impact.SetActive(false); statusPulse.SetActive(false);
             impactBurst.SetActive(false); abilityRing.SetActive(false);
             windupRing.SetActive(false); shockwaveRing.SetActive(false);
             foreach(var token in tokens.Values)
@@ -1569,6 +1632,7 @@ namespace Ninefold.Presentation
             foreach (var item in feedback) item.Label.RemoveFromHierarchy(); feedback.Clear();
             impactBurst.SetActive(false); abilityRing.SetActive(false);
             windupRing.SetActive(false); shockwaveRing.SetActive(false);
+            abilityArc.positionCount=0;abilityEcho.positionCount=0;
             impactLight.enabled=false; cameraImpulse=Vector2.zero;
             world.SetActive(false); camera.enabled = true; camera.rect = new Rect(0, 0, 1, 1);
         }

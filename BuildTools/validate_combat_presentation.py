@@ -21,8 +21,9 @@ require("FieldPoint[] movementRoute = null;" in battle and
         "Do not allocate movement arrays for every actor and frame")
 require("impactRenderer.sharedMaterial" in battle and
         "impactShardRenderers[i].sharedMaterial" in battle and
-        "path.SetPosition(0,source.Body.transform.position);" in battle,
-        "Reuse renderers and line positions during hits")
+        "abilityArc.SetPosition(i,point+Vector3.right*shimmer);" in battle and
+        "abilityEcho.SetPosition(i,point+Vector3.right*(shimmer+.075f)-" in battle,
+        "Reuse pooled ability ribbons and existing impact renderers during hits")
 require("abilityRing.SetActive(healing);" in battle and
         "impactBurst.SetActive(!healing);" in battle and
         "abilityRing.SetActive(false);" in battle,
