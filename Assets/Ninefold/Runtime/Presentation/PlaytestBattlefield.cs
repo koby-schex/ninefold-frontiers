@@ -172,6 +172,25 @@ namespace Ninefold.Presentation
             SurfaceNormal(avarinFabric,stalkerNormal,.13f,.42f);
             SurfaceNormal(avarinGear,stalkerNormal,.30f,.26f);
             SurfaceNormal(avarinWake,runnerNormal,.33f,.19f);
+            // Existing provisional Ashbound surfaces previously reused the
+            // wildlife normal maps. Keep the same shared materials, but give
+            // Avarin anatomy, its mantle and salvaged equipment distinct,
+            // subtle lighting detail. Three tiny per-battle textures are
+            // pooled and destroyed with all other organic resources.
+            var avarinDetail=WorldFiveBattleOrganics.CreateAshboundDetailNormal(0);
+            var mantleDetail=WorldFiveBattleOrganics.CreateAshboundDetailNormal(1);
+            var salvageDetail=WorldFiveBattleOrganics.CreateAshboundDetailNormal(2);
+            organicTextures.Add(avarinDetail);
+            organicTextures.Add(mantleDetail);
+            organicTextures.Add(salvageDetail);
+            SurfaceNormal(avarinSkin,avarinDetail,.24f,.32f);
+            SurfaceNormal(foragerSkin,avarinDetail,.24f,.32f);
+            SurfaceNormal(avarinMantle,mantleDetail,.22f,.27f);
+            SurfaceNormal(avarinShadow,mantleDetail,.16f,.18f);
+            SurfaceNormal(avarinFabric,salvageDetail,.13f,.23f);
+            SurfaceNormal(foragerFabric,salvageDetail,.13f,.23f);
+            SurfaceNormal(avarinGear,salvageDetail,.30f,.28f);
+            SurfaceNormal(avarinWake,salvageDetail,.33f,.22f);
             var clothResponse=FirstEncounterBattleArt.SurfaceResponse(false);
             var salvageResponse=FirstEncounterBattleArt.SurfaceResponse(true);
             organicTextures.Add(clothResponse);organicTextures.Add(salvageResponse);
