@@ -94,6 +94,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_worldfive_material_response231.py
         if: ${{ !cancelled() }}
+      - run: python BuildTools/Art/validate_battlefield_readability232.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
