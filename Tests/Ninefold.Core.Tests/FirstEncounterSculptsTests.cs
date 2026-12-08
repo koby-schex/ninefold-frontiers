@@ -46,6 +46,7 @@ internal static partial class Program
     private static void AshboundCombatPerformance229()
     {
         var amplitude=new HashSet<string>(StringComparer.Ordinal);
+        var recoveries=new HashSet<string>(StringComparer.Ordinal);
         for(int role=0;role<6;role++)
         {
             var quiet=WorldFiveCombatPerformance229.Ashbound(role,.7f,false,false);
@@ -58,9 +59,25 @@ internal static partial class Program
                active.Hit<=0f||rested.Action!=0f||rested.Hit!=0f)
                 throw new Exception("Ashbound role "+role+" has invalid cosmetic combat timing.");
             amplitude.Add(active.Strike.ToString("R"));
+            var settle=WorldFiveCombatPerformance229.Ashbound(role,.82f,true,true);
+            recoveries.Add(settle.Recovery.ToString("R"));
+            // Every role must return to rest and stay within its visual
+            // envelope, even when sampling between major action beats.
+            for(int frame=0;frame<=40;frame++)
+            {
+                var sample=WorldFiveCombatPerformance229.Ashbound(
+                    role,frame/40f,true,true);
+                if(sample.Action<0f||sample.Action>1f||
+                   sample.Brace<0f||sample.Brace>1f||
+                   sample.Strike<0f||sample.Strike>1f||
+                   sample.Recovery<0f||sample.Recovery>1f||
+                   sample.Hit<0f||sample.Hit>1f)
+                    throw new Exception("Ashbound role "+role+
+                        " exceeds its cosmetic animation envelope.");
+            }
         }
-        if(amplitude.Count<4)
-            throw new Exception("Ashbound role-specific attack identity lost.");
+        if(amplitude.Count!=6||recoveries.Count!=6)
+            throw new Exception("Six Ashbound roles must retain unique attack and recovery motion.");
         try
         {
             WorldFiveCombatPerformance229.Ashbound(7,.5f,true,true);
