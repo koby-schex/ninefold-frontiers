@@ -26,6 +26,8 @@ namespace Ninefold.Presentation
         private readonly float rhythmOffset;
         private readonly float gaitWeight;
         private readonly float breathingWeight;
+        private readonly float stanceSide;
+        private readonly float responseWeight;
         private readonly bool hasAuthoredController;
         private static readonly int Moving=Animator.StringToHash("Moving");
         private static readonly int Attack = Animator.StringToHash("Attack");
@@ -61,6 +63,10 @@ namespace Ninefold.Presentation
             rhythmOffset=(fingerprint%997u)*.006f;
             gaitWeight=.83f+.23f*((fingerprint>>9)%101u)/100f;
             breathingWeight=.72f+.30f*((fingerprint>>17)%97u)/96f;
+            // Stable, subtle asymmetry prevents identical silhouette acting
+            // without rotating the Core-owned unit or inventing new anatomy.
+            stanceSide=((fingerprint>>5)&1u)==0u?-1f:1f;
+            responseWeight=.83f+.17f*((fingerprint>>13)%89u)/88f;
             var found = new List<Driver>();
             if (modelRoot != null)
             {
@@ -130,15 +136,23 @@ namespace Ninefold.Presentation
             float recoil=target?Mathf.Sin(Mathf.Clamp01(strike)*Mathf.PI):0f;
             float defeat=defeated?Mathf.Clamp01(strike):0f;
             float relief=healing?recoil:0f;
+            // Interleaved brace/return and hit recoil make the fallback art
+            // read as weighted movement instead of a synchronized rubber
+            // wobble. Both envelopes are exactly zero at playback endpoints.
+            float guard=acting?Mathf.Pow(Mathf.Sin(
+                Mathf.Clamp01(travel)*Mathf.PI),2f):0f;
+            float settle=target&&!healing?Mathf.Sin(
+                Mathf.Clamp01(strike)*Mathf.PI)*responseWeight:0f;
+            float counter=stanceSide*(.45f*guard+.60f*settle);
             float weight=hasAuthoredController ? .56f : 1f;
             visualPivot.localPosition=restPosition+weight*new Vector3(
-                .036f*stride-.060f*recoil,
+                .036f*stride-.060f*recoil+counter*.026f,
                 footfall*.052f-.022f*brace+.026f*release+.038f*relief-.065f*defeat,
-                -.068f*brace+.094f*release+.035f*recoil);
+                -.068f*brace+.094f*release+.035f*recoil-.018f*guard);
             visualPivot.localRotation=restRotation*Quaternion.Euler(
                 weight*(3.1f*stride-10f*brace+6f*release+11f*recoil+18f*defeat),
-                weight*(2.0f*stride+1.4f*release),
-                weight*(2.6f*stride+6f*recoil-4f*relief));
+                weight*(2.0f*stride+1.4f*release+counter*3.0f),
+                weight*(2.6f*stride+6f*recoil-4f*relief+counter*2.4f));
         }
 
         /// <summary>
