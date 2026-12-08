@@ -65,8 +65,13 @@ namespace Ninefold.Core.Content
                 {
                     float mask=Taper(p.Z,.48f,1.31f,.16f);
                     float load=MathF.Cos(p.Y*4.1f-p.Z*2.3f);
+                    // Existing short-neck connective tissue receives a
+                    // broad central fold, not a new neck segment or crest.
+                    float neckFold=MathF.Exp(-(
+                        (p.Z-.87f)*(p.Z-.87f)*18f+
+                        (p.Y-5.07f)*(p.Y-5.07f)*5f));
                     return mask*(.012f*MathF.Cos(p.Y*9.4f+p.X*5.2f)+
-                        .006f*load+.002f*MathF.Sin(p.Z*21f));
+                        .006f*load+.002f*MathF.Sin(p.Z*21f)+.004f*neckFold);
                 }
                 if(Starts(part,"Ilyth_Limb_"))
                 {
@@ -92,7 +97,14 @@ namespace Ninefold.Core.Content
                     // plane without moving any of five original membrane
                     // lobes or changing their protective correspondence.
                     float inner=MathF.Cos(p.Y*6.5f+p.X*2.2f);
-                    return mask*(.016f*crown+.006f*breath+.007f*inner);
+                    // Strengthen the existing Olyra central tissue
+                    // transition; never touch five lobe meshes or the
+                    // protective correspondence blend shape.
+                    float coreLoad=MathF.Exp(-(
+                        (p.Y-2.71f)*(p.Y-2.71f)*27f+
+                        (p.X*p.X+p.Z*p.Z)*8f));
+                    return mask*(.016f*crown+.006f*breath+.007f*inner+
+                        .004f*coreLoad);
                 }
                 return 0f;
             }
@@ -144,9 +156,13 @@ namespace Ninefold.Core.Content
                     float counterMass=MathF.Exp(-(
                         (p.X+.10f)*(p.X+.10f)*10f+
                         (p.Z-.18f)*(p.Z-.18f)*5f));
+                    float balanceLoad=MathF.Exp(-(
+                        (p.Y-.80f)*(p.Y-.80f)*17f+
+                        (p.Z-.18f)*(p.Z-.18f)*11f));
                     return mask*(.025f*flank+.0095f*MathF.Sin(flow)+
                         .0055f*counterMass+
-                        .003f*MathF.Sin(p.Z*16f+p.Y*5.9f));
+                        .003f*MathF.Sin(p.Z*16f+p.Y*5.9f)+
+                        .0035f*balanceLoad);
                 }
                 return 0f;
             }
@@ -202,8 +218,15 @@ namespace Ninefold.Core.Content
                 if(Starts(part,"Tervan_SupportRidge_"))
                 {
                     float mask=Taper(p.Y,1.01f,1.67f,.16f);
+                    // Old support ridge remains the same anatomical
+                    // feature. A smooth local pressure plane improves its
+                    // three-quarter reading without any new rib/plate.
+                    float ridgeLoad=MathF.Exp(-(
+                        (p.Y-1.34f)*(p.Y-1.34f)*21f+
+                        p.Z*p.Z*2.5f));
                     return mask*(.015f*MathF.Cos(p.Z*4.4f)+
-                        .006f*MathF.Sin(p.Z*9.3f+p.Y*5.6f));
+                        .006f*MathF.Sin(p.Z*9.3f+p.Y*5.6f)+
+                        .004f*ridgeLoad);
                 }
                 return 0f;
             }
