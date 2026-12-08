@@ -61,8 +61,26 @@ namespace Ninefold.Core.Content
             // All bracing ends at the SAME fixed t=.55 impact transition.
             float brace=acting?Smooth(t/anticipation)*
                 (1f-Smooth((t-.48f)/.14f)):0f;
+            // Different existing species settle with different weight.
+            // This influences only the already-bound source joints.
+            float recoveryStart=kind switch
+            {
+                PlayableBondRig.Bond.GreatStrider=>.70f,
+                PlayableBondRig.Bond.Burdenbeast=>.75f,
+                PlayableBondRig.Bond.Riftwalker=>.68f,
+                PlayableBondRig.Bond.LivingVeil=>.73f,
+                _=>.70f
+            };
+            float recoveryWeight=kind switch
+            {
+                PlayableBondRig.Bond.GreatStrider=>.82f,
+                PlayableBondRig.Bond.Burdenbeast=>.92f,
+                PlayableBondRig.Bond.Riftwalker=>.74f,
+                PlayableBondRig.Bond.LivingVeil=>.64f,
+                _=>.72f
+            };
             float strike=acting?Bell(t,.55f,.90f)*amplitude:0f;
-            float recovery=acting?Bell(t,.70f,1f)*(.55f+.35f*amplitude):0f;
+            float recovery=acting?Bell(t,recoveryStart,1f)*recoveryWeight:0f;
             float hit=struck?Bell(t,.55f,.94f):0f;
             return new Frame(Unit(brace),Unit(strike),Unit(recovery),Unit(hit));
         }
