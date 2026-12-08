@@ -215,6 +215,31 @@ namespace Ninefold.Presentation
             }
             floorSurface.color=ColorOf(scene.Palette[(int)Plan.Surface.Floor]);
             coverSurface.color=ColorOf(scene.Palette[(int)Plan.Surface.Cover]);
+            // Keep the playfield readable behind units: the existing floor,
+            // cover and raised-cover surfaces must remain distinct from the
+            // exterior geological shelf even in a similar authored palette.
+            // A gentle per-build value adjustment is presentation-only. It
+            // allocates no new material, mesh, light, or gameplay geometry.
+            if(scene.Mood!=Plan.Mood.Neutral)
+            {
+                var floorColor=floorSurface.color;
+                var coverColor=coverSurface.color;
+                float floorLuma=floorColor.r*.2126f+floorColor.g*.7152f+floorColor.b*.0722f;
+                float coverLuma=coverColor.r*.2126f+coverColor.g*.7152f+coverColor.b*.0722f;
+                // Bound adjustments to ~7% so authored World Five hues stay
+                // recognizable; neutral and other-world fixtures are untouched.
+                float separation=Mathf.Clamp01(.11f-Mathf.Abs(floorLuma-coverLuma))*.55f;
+                floorSurface.color=Color.Lerp(floorColor,Color.black,separation*.45f);
+                coverSurface.color=Color.Lerp(coverColor,Color.white,separation*.52f);
+                var coverBand=palette[(int)Plan.Surface.CoverBand];
+                var coverCrown=palette[(int)Plan.Surface.CoverCrown];
+                coverBand.color=Color.Lerp(coverBand.color,coverSurface.color,.10f);
+                coverCrown.color=Color.Lerp(coverCrown.color,ColorOf(scene.Fill),.075f);
+                // Raise existing edge legibility without adding a glowing
+                // border that competes with Core movement/target highlights.
+                var rim=palette[(int)Plan.Surface.Rim];
+                rim.color=Color.Lerp(rim.color,ColorOf(scene.Fill),.085f);
+            }
             floorSurface.mainTexture=chosenAlbedo;
             coverSurface.mainTexture=chosenAlbedo;
             if(floorSurface.HasProperty("_BumpMap"))
