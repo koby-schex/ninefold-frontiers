@@ -42,6 +42,8 @@ internal static partial class Program
             PlayableQuality211);
         yield return ("World Five structural pass retains legless Vaskel, eight-support Tervan and protected existing source attachments",
             PlayableStructural212);
+        yield return ("World Five source sculpt load planes are finite, local and never modify protected anatomy",
+            PlayableSourceLoadPlanes237);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -488,6 +490,38 @@ internal static partial class Program
             throw new Exception("Non-finite animation timeline accepted.");
         }
         catch(ArgumentOutOfRangeException) { }
+    }
+
+    private static void PlayableSourceLoadPlanes237()
+    {
+        // Use in-bounds positions on the *existing* tissue sections.
+        // Every displacement is applied along the supplied surface normal,
+        // within the protected six-centimeter source sculpt envelope.
+        var samples=new[]
+        {
+            (R.Bond.GreatStrider,"Ilyth_Torso",new Vector3(.31f,5.15f,.36f)),
+            (R.Bond.Riftwalker,"Vaskel_CrescentTorso",new Vector3(.12f,1.10f,-.08f)),
+            (R.Bond.Burdenbeast,"Tervan_Torso",new Vector3(.48f,.78f,1.10f)),
+            (R.Bond.Burdenbeast,"Tervan_Limb_L2",new Vector3(1.15f,.76f,.47f))
+        };
+        foreach(var sample in samples)
+        {
+            var n=Vector3.UnitX;
+            var p=PlayableBondSculptFinish.RefinePosition(
+                sample.Item1,sample.Item2,sample.Item3,n);
+            float delta=Vector3.Distance(sample.Item3,p);
+            if(!float.IsFinite(delta)||delta<.001f||delta>.060f)
+                throw new Exception("Source load plane exceeded bounds or vanished: "+sample.Item2);
+            var normal=PlayableBondSculptFinish.RefineNormal(
+                sample.Item1,sample.Item2,sample.Item3,n);
+            if(!float.IsFinite(normal.LengthSquared())||
+                normal.LengthSquared()<.99f||normal.LengthSquared()>1.01f)
+                throw new Exception("Source load plane has invalid sculpt normal: "+sample.Item2);
+            Equal(sample.Item3,PlayableBondSculptFinish.RefinePosition(
+                sample.Item1,"Avarin_Torso",sample.Item3,n));
+        }
+        Equal(0,R.Limbs(R.Bond.Riftwalker));
+        Equal(8,R.Limbs(R.Bond.Burdenbeast));
     }
 
     private static void PlayableLivingMotion()
