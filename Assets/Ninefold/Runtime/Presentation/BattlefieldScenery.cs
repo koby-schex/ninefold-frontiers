@@ -160,15 +160,36 @@ namespace Ninefold.Presentation
             // settled mineral basins retain broader, less glossy strata.
             float normalStrength=variant==1?.54f:variant==2?.30f:.40f;
             float grainScale=variant==1?1.28f:variant==2?.82f:1f;
+            // Region-specific material response at battle-camera scale. The
+            // same cached normal maps gain distinct readability on ground,
+            // fractured cover and distant strata, with no extra materials.
+            // Neutral fixtures must not inherit a previous World Five mood.
+            bool fractured=scene.Mood==Plan.Mood.DeepFracture ||
+                scene.Mood==Plan.Mood.BrokenTerrace;
+            bool settled=scene.Mood==Plan.Mood.MineralBasin;
             foreach(var surface in palette)
             {
                 var name=surface.name;
+                bool crown=name.EndsWith("CoverCrown",StringComparison.Ordinal);
+                bool distant=name.EndsWith("FarShelf",StringComparison.Ordinal) ||
+                    name.EndsWith("OuterRidge",StringComparison.Ordinal);
+                bool coverStone=name.EndsWith("Cover",StringComparison.Ordinal) ||
+                    name.EndsWith("CoverBand",StringComparison.Ordinal);
+                if(surface.HasProperty("_Smoothness"))
+                {
+                    float sheen=crown?(fractured?.29f:settled?.21f:.25f):
+                        distant?(fractured?.17f:.11f):
+                        coverStone?(fractured?.14f:settled?.10f:.12f):
+                        fractured?.115f:settled?.09f:.13f;
+                    surface.SetFloat("_Smoothness",sheen);
+                }
                 if(name.EndsWith("Rim",StringComparison.Ordinal) ||
                     name.EndsWith("SlowEdge",StringComparison.Ordinal) ||
                     name.EndsWith("Threads",StringComparison.Ordinal) ||
                     name.EndsWith("FarHaze",StringComparison.Ordinal))continue;
                 surface.mainTexture=chosenAlbedo;
-                surface.mainTextureScale=new Vector2(grainScale,grainScale);
+                float detailScale=grainScale*(distant?.88f:coverStone?1.20f:crown?1.10f:1f);
+                surface.mainTextureScale=new Vector2(detailScale,detailScale);
                 if(surface.HasProperty("_BumpMap"))
                 {
                     surface.SetTexture("_BumpMap",chosenNormal);
