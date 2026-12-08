@@ -23,7 +23,7 @@ check("public static class WorldFiveCombatPerformance229" in profile and
       "public static Frame Ashbound(int role,float timeline,bool acting,bool struck)" in profile and
       "public float Action =>" in profile,
       "All playable and enemy performance profiles must exist in Core")
-check('t-.55f' in profile and
+check('Smooth((t-.48f)/.14f)' in profile and
       'Bell(t,.55f,.90f)' in profile and
       'Bell(t,.55f,.88f)' in profile and
       'Bell(t,.55f,.94f)' in profile and

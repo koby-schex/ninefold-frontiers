@@ -55,7 +55,7 @@ require("float tilt=variety==1 ? 2f : 1f;" in terrain and
         "Repeated mineral maps must retain integer-periodic UV frequencies")
 require("scene.Mood==Plan.Mood.DeepFracture" in terrain and
         "scene.Mood==Plan.Mood.MineralBasin" in terrain and
-        "scene.Mood==Plan.Mood.Neutral" in plan and
+        "if(!IsWorldFive(mission,environment))return Mood.Neutral;" in plan and
         "surface.mainTexture=chosenAlbedo;" in terrain and
         "surface.SetTexture(\"_BumpMap\",chosenNormal);" in terrain and
         "floorSurface.mainTexture=chosenAlbedo;" in terrain and

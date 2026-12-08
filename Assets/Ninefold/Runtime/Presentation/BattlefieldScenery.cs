@@ -155,6 +155,11 @@ namespace Ninefold.Presentation
                 variant==2?basinMineral:mineral;
             Texture2D chosenNormal=variant==1?fractureNormal:
                 variant==2?basinNormal:normal;
+            // These are existing shared terrain materials, not additional
+            // geometry. Hard fractured faces receive stronger micro relief;
+            // settled mineral basins retain broader, less glossy strata.
+            float normalStrength=variant==1?.54f:variant==2?.30f:.40f;
+            float grainScale=variant==1?1.28f:variant==2?.82f:1f;
             foreach(var surface in palette)
             {
                 var name=surface.name;
@@ -163,8 +168,14 @@ namespace Ninefold.Presentation
                     name.EndsWith("Threads",StringComparison.Ordinal) ||
                     name.EndsWith("FarHaze",StringComparison.Ordinal))continue;
                 surface.mainTexture=chosenAlbedo;
+                surface.mainTextureScale=new Vector2(grainScale,grainScale);
                 if(surface.HasProperty("_BumpMap"))
+                {
                     surface.SetTexture("_BumpMap",chosenNormal);
+                    if(surface.HasProperty("_BumpScale"))
+                        surface.SetFloat("_BumpScale",normalStrength);
+                    surface.EnableKeyword("_NORMALMAP");
+                }
             }
             // Mood-aware contrast from the existing authored palette: seam
             // and crown highlights stand apart from rock and cover without
@@ -189,7 +200,12 @@ namespace Ninefold.Presentation
                 floorSurface.SetTexture("_BumpMap",chosenNormal);
             if(coverSurface.HasProperty("_BumpMap"))
                 coverSurface.SetTexture("_BumpMap",chosenNormal);
-            floorSurface.mainTextureScale=Vector2.one;coverSurface.mainTextureScale=Vector2.one;
+            floorSurface.mainTextureScale=new Vector2(grainScale,grainScale);
+            coverSurface.mainTextureScale=new Vector2(grainScale,grainScale);
+            if(floorSurface.HasProperty("_BumpScale"))
+                floorSurface.SetFloat("_BumpScale",normalStrength);
+            if(coverSurface.HasProperty("_BumpScale"))
+                coverSurface.SetFloat("_BumpScale",normalStrength);
             restingThreads=palette[(int)Plan.Surface.Threads].color;
             restingSlowEdge=palette[(int)Plan.Surface.SlowEdge].color;
             restingOuterRidge=palette[(int)Plan.Surface.OuterRidge].color;
