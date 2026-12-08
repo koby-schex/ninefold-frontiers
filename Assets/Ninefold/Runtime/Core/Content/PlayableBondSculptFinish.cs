@@ -52,7 +52,14 @@ namespace Ninefold.Core.Content
                     float flank=MathF.Cos(p.X*3.35f)*
                         (.65f+.35f*MathF.Cos(p.Z*2.4f));
                     float fine=MathF.Sin(p.Z*12.2f+p.X*7.4f);
-                    return taper*(.019f*thorax+.009f*flank+.003f*fine);
+                    // Local thoracic loading within the EXISTING torso.
+                    // Paired mirror lobes read as muscular depth at phone
+                    // scale, not an extra ridge, appendage or new landmark.
+                    float chestLoad=MathF.Exp(-(
+                        (p.Z-.36f)*(p.Z-.36f)*8.0f+
+                        (MathF.Abs(p.X)-.31f)*(MathF.Abs(p.X)-.31f)*12f));
+                    return taper*(.019f*thorax+.009f*flank+.003f*fine+
+                        .004f*chestLoad);
                 }
                 if(Starts(part,"Ilyth_ShortNeck"))
                 {
@@ -115,7 +122,13 @@ namespace Ninefold.Core.Content
                         (p.X+.20f)*(p.X+.20f)*5.5f+
                         (p.Z-.12f)*(p.Z-.12f)*3.7f));
                     float structure=.0075f*(medial-.65f*lateral);
-                    return mask*(.010f*saddle+.0038f*fiber+structure)+mass;
+                    // Broad pre-existing crescent flank depth, not a
+                    // supporting limb or any new floor-contact feature.
+                    float crescentLoad=MathF.Exp(-(
+                        (p.Y-1.10f)*(p.Y-1.10f)*13f+
+                        (p.Z+.08f)*(p.Z+.08f)*6f));
+                    return mask*(.010f*saddle+.0038f*fiber+structure+
+                        .004f*crescentLoad)+mass;
                 }
                 if(Starts(part,"Vaskel_Counterweight"))
                 {
@@ -155,8 +168,14 @@ namespace Ninefold.Core.Content
                     // existing elongated torso, not new plates or limbs.
                     float load=MathF.Cos(p.Z*2.3f)*
                         MathF.Exp(-p.X*p.X*1.6f);
+                    // Additional paired load planes on the existing
+                    // long torso, fading into the original shoulder
+                    // attachments rather than changing the eight limbs.
+                    float shoulderLoad=MathF.Exp(-(
+                        (MathF.Abs(p.X)-.48f)*(MathF.Abs(p.X)-.48f)*6f+
+                        (MathF.Abs(p.Z)-1.10f)*(MathF.Abs(p.Z)-1.10f)*2f));
                     return mask*(.029f*support+.011f*strata+
-                        .007f*load+.003f*fibers);
+                        .007f*load+.003f*fibers+.0035f*shoulderLoad);
                 }
                 if(Starts(part,"Tervan_Limb_"))
                 {
@@ -172,8 +191,13 @@ namespace Ninefold.Core.Content
                     // at the protected shoulder joint and the contact foot.
                     float mid=MathF.Exp(-(
                         (p.Y-.78f)*(p.Y-.78f)*7f));
+                    // Mid-shaft support is strongest on the existing
+                    // limb tissue. Exact hip and foot margins stay zero.
+                    float shaftLoad=MathF.Exp(-(
+                        (p.Y-.76f)*(p.Y-.76f)*11f));
                     return mask*(.026f*muscle+.008f*MathF.Sin(longitudinal)+
-                        .007f*mid+.0025f*MathF.Sin(p.X*12f+p.Z*7.8f));
+                        .007f*mid+.0025f*MathF.Sin(p.X*12f+p.Z*7.8f)+
+                        .003f*shaftLoad);
                 }
                 if(Starts(part,"Tervan_SupportRidge_"))
                 {

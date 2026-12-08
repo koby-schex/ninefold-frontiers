@@ -104,6 +104,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_surface_detail236.py
         if: ${{ !cancelled() }}
+      - run: python BuildTools/Art/validate_companion_sculpt_depth237.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
