@@ -22,6 +22,8 @@ internal static partial class Program
             EncounterEyeShells);
         yield return ("Complete Ashbound roster has unique fitted wearable gear, closed geometry and valid bone attachment",
             RosterWearableGeometry);
+        yield return ("Six Ashbound signature equipment lofts have role-specific closed bounded contours",
+            RosterSilhouetteFinish238);
         yield return ("All six Avarin body shapes and five new tailored fieldcloth profiles keep actual source fit",
             RosterBodyAndCloth);
         yield return ("Five Ashbound distal joint motion profiles use bounded differential gait, attack, recoil and defeat",
@@ -196,6 +198,45 @@ internal static partial class Program
                     if(eye<-.035f||eye>.06f)
                         throw new Exception("Role-specific sculpt occluded face clearance");
                 }
+    }
+
+    private static void RosterSilhouetteFinish238()
+    {
+        string[] names={"Forager hooked route reader","Striker blunt contact ridge",
+            "Castigator right forearm cage","Wrecker right anchor contact-pad",
+            "Seer offset Wake capture cassette","Witness right camp registry satchel"};
+        var response=new HashSet<string>(StringComparer.Ordinal);
+        for(int role=0;role<6;role++)
+        {
+            var part=AshboundWearablePlan.Build(role).Single(x=>x.Name==names[role]);
+            int rings=(part.Centers.Length-1)*2+1;
+            if(rings<3||part.Role!=AshboundWearablePlan.SurfaceRole.Gear &&
+                part.Role!=AshboundWearablePlan.SurfaceRole.Wake)
+                throw new Exception("Invalid existing Ashbound equipment silhouette "+part.Name);
+            Equal(1f,AshboundWearablePlan.SurfaceContour(part,0,0));
+            Equal(1f,AshboundWearablePlan.SurfaceContour(part,rings-1,0));
+            var mid=AshboundWearablePlan.SurfaceContour(part,rings/2,0);
+            if(mid<=1f||mid>=1.03f)
+                throw new Exception("Gear facet outside safe dimensional budget "+part.Name);
+            response.Add(mid.ToString("R"));
+            var mesh=AshboundWearablePlan.Geometry(part);
+            if(mesh.TriangleCount<60||mesh.Vertices.Count!=rings*part.Sides+2)
+                throw new Exception("Existing gear triangulation changed "+part.Name);
+            for(int ring=0;ring<rings;ring++)
+            for(int sector=0;sector<part.Sides;sector++)
+            {
+                float profile=AshboundWearablePlan.SurfaceContour(part,ring,sector);
+                if(!float.IsFinite(profile)||profile<.97f||profile>1.03f)
+                    throw new Exception("Unbounded surface contour "+part.Name);
+            }
+            // The old end-ring topology and cap vertices are identical to
+            // source because radial contour fades to unity at each endpoint.
+        }
+        if(response.Count!=6)
+            throw new Exception("Ashbound gear silhouettes have cloned facet profiles.");
+        var living=AshboundWearablePlan.Build(0)
+            .First(p=>p.Name.StartsWith("Living crescent ",StringComparison.Ordinal));
+        Equal(1f,AshboundWearablePlan.SurfaceContour(living,1,0));
     }
 
     private static void RosterWearableGeometry()
