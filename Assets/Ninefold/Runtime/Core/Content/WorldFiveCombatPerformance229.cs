@@ -74,18 +74,47 @@ namespace Ninefold.Core.Content
                 throw new ArgumentOutOfRangeException(nameof(timeline));
             float t=Unit(timeline);
             if(!acting&&!struck)return new Frame(0,0,0,0);
+            // All six existing Ashbound combat silhouettes retain their
+            // native joint rigs. Separate windup weight and release/settle
+            // envelopes make roles readable without moving the Core unit,
+            // inventing anatomy, or changing the authoritative .55 hit cue.
             float amplitude=role switch
             {
-                3=>.78f, // Wrecker anchors itself before unloading.
-                4=>.67f, // Seer gestures rather than lunging.
-                5=>.74f, // Witness favors its relay arm.
-                2=>.83f, // Castigator operates its cage.
+                0=>.96f, // Forager: quick relay-arm contact.
+                1=>.88f, // Striker: heavy, deliberate right-side release.
+                2=>.83f, // Castigator: caged weapon movement.
+                3=>.78f, // Wrecker: low, braced unloading.
+                4=>.67f, // Seer: restrained instrumental gesture.
+                5=>.74f, // Witness: delayed relay-arm follow-through.
                 _=>.95f
             };
-            float prepare=role==3?.14f:role==4?.24f:.19f;
+            float prepare=role switch
+            {
+                0=>.16f,1=>.21f,2=>.18f,
+                3=>.14f,4=>.24f,5=>.22f,
+                _=>.19f
+            };
+            float releaseEnd=role switch
+            {
+                0=>.83f,1=>.91f,2=>.87f,
+                3=>.90f,4=>.84f,5=>.94f,
+                _=>.88f
+            };
+            float settleStart=role switch
+            {
+                0=>.68f,1=>.74f,2=>.71f,
+                3=>.76f,4=>.69f,5=>.75f,
+                _=>.72f
+            };
+            float settleWeight=role switch
+            {
+                0=>.51f,1=>.73f,2=>.64f,
+                3=>.80f,4=>.48f,5=>.69f,
+                _=>.68f
+            };
             float brace=acting?Smooth(t/prepare)*(1f-Smooth((t-.48f)/.14f)):0f;
-            float strike=acting?Bell(t,.55f,.88f)*amplitude:0f;
-            float recovery=acting?Bell(t,.72f,1f)*.68f:0f;
+            float strike=acting?Bell(t,.55f,releaseEnd)*amplitude:0f;
+            float recovery=acting?Bell(t,settleStart,1f)*settleWeight:0f;
             return new Frame(Unit(brace),Unit(strike),Unit(recovery),
                 struck?Bell(t,.55f,.94f):0f);
         }
