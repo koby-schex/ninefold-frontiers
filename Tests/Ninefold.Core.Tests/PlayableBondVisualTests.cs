@@ -440,6 +440,7 @@ internal static partial class Program
     private static void BondCombatPerformance229()
     {
         var amplitudes=new HashSet<string>(StringComparer.Ordinal);
+        var recoveries=new HashSet<string>(StringComparer.Ordinal);
         foreach(R.Bond kind in Enum.GetValues(typeof(R.Bond)))
         {
             var rest=WorldFiveCombatPerformance229.Bond(kind,.6f,false,false);
@@ -460,9 +461,22 @@ internal static partial class Program
                    frame.Hit>1f||frame.Strike<0f||frame.Strike>1f)
                     throw new Exception(kind+" visual movement exceeds bounded envelope.");
             amplitudes.Add(follow.Strike.ToString("R"));
+            recoveries.Add(WorldFiveCombatPerformance229.Bond(
+                kind,.82f,true,true).Recovery.ToString("R"));
+            for(int sample=0;sample<=40;sample++)
+            {
+                var motion=WorldFiveCombatPerformance229.Bond(
+                    kind,sample/40f,true,true);
+                if(motion.Action<0f||motion.Action>1f||
+                   motion.Brace<0f||motion.Brace>1f||
+                   motion.Strike<0f||motion.Strike>1f||
+                   motion.Recovery<0f||motion.Recovery>1f||
+                   motion.Hit<0f||motion.Hit>1f)
+                    throw new Exception(kind+" exceeds cosmetic motion limits.");
+            }
         }
-        if(amplitudes.Count!=4)
-            throw new Exception("Distinct creatures share a cloned action animation.");
+        if(amplitudes.Count!=4||recoveries.Count!=4)
+            throw new Exception("Distinct creatures share cloned attack or recovery motion.");
         if(R.Limbs(R.Bond.Riftwalker)!=0||
            R.Limbs(R.Bond.Burdenbeast)!=8||
            R.Limbs(R.Bond.GreatStrider)!=4||
