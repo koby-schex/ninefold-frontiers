@@ -41,7 +41,9 @@ check('if(scene.Mood==BattlefieldArtPlan.Mood.Neutral)' in kit and
       "Scene-owned detail must remain bounded, shadowless and absent on neutral fixtures")
 check('float normalStrength=variant==1?' in terrain and
       'float grainScale=variant==1?' in terrain and
-      'surface.mainTextureScale=new Vector2(grainScale,grainScale);' in terrain and
+      ('surface.mainTextureScale=new Vector2(grainScale,grainScale);' in terrain or
+       ('float detailScale=grainScale*(distant?.88f:coverStone?1.20f:crown?1.10f:1f);' in terrain and
+        'surface.mainTextureScale=new Vector2(detailScale,detailScale);' in terrain)) and
       'surface.SetFloat("_BumpScale",normalStrength);' in terrain and
       'surface.EnableKeyword("_NORMALMAP");' in terrain,
       "Mood-dependent material relief must be used on actual shared terrain material instances")
