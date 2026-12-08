@@ -25,9 +25,18 @@ require('page == Page.OtherModes ? "Missions" : "Settings"' in shell and
         "The Missions top-level tab needs a coherent name and explanatory header")
 require('wildlifeStudy ? "WORLD FIVE · THE FRACTURED MERIDIAN"' in shell,
         "Full campaign title should no longer be called the opening prototype")
+# PR224 consolidates disabled reasons into one touch-visible HUD status row.
+# Accept the original per-ability label or the compact aggregated equivalent,
+# but reject hover-only tooltips without any visible rendering path.
+touch_visible_reasons = (
+    'Text(controls,title + " · " + readiness,' in shell or
+    ('unavailable.Add(title + " · " + readiness);' in shell and
+     'if (ready && unavailable.Count > 0)' in shell and
+     'Text(controls, string.Join("    /    ", unavailable),' in shell)
+)
 require('if (ready && !a.CanSelect)' in shell and
         'string readiness=AbilityReadiness(a,active);' in shell and
-        'Text(controls,title + " · " + readiness,' in shell,
+        touch_visible_reasons,
         "Disabled ability reasons must be visible on touch, not hover-only")
 require('WorldFiveModeExpansion.TryGetAny(definition.Id,out var modeStage)' in shell and
         '"PLAY STYLE · Defend through six waves' in shell and
