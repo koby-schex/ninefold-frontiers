@@ -38,7 +38,7 @@ for binding in (
 check("organicTextures.Add(avarinDetail);" in battle and
       "organicTextures.Add(mantleDetail);" in battle and
       "organicTextures.Add(salvageDetail);" in battle and
-      "foreach(var tex in organicTextures)" in battle,
+      "foreach(var organicTexture in organicTextures) Object.Destroy(organicTexture);" in battle,
       "All additional textures must be owned and disposed by the battle")
 check("WorldFiveMaterialFinish210.Organic(m,false,false,false,false);" in battle and
       "if(material.GetTexture" not in kit and
