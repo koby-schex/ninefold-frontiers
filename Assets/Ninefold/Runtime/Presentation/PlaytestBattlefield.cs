@@ -1405,6 +1405,17 @@ namespace Ninefold.Presentation
                 float moveTime = pulse == null ? t : Mathf.Clamp01(t/.55f);
                 float strike = Mathf.Clamp01((t-.55f)/.45f);
                 float impactEnvelope = Mathf.Sin(strike*Mathf.PI);
+                // Every presentation response must reflect the committed
+                // Core outcome. Healing is a gentle upward recovery, status
+                // alone is restrained, while actual damage carries weight.
+                // No new effects, damage, statuses or gameplay authority.
+                var committedEffect=pulse?.AbilityEffect;
+                bool healingImpact=committedEffect?.Health!=null &&
+                    committedEffect.Health.HealthAfter>committedEffect.Health.HealthBefore;
+                bool damageImpact=committedEffect?.Health!=null &&
+                    committedEffect.Health.HealthAfter<committedEffect.Health.HealthBefore;
+                bool statusOnlyImpact=committedEffect?.Health==null &&
+                    committedEffect?.Status?.Applies==true;
                 // Small impact-only recoil. Reduced-motion playback uses a zero
                 // duration and skips the loop entirely.
                 // A cinematic micro-response reflects the REAL committed
@@ -1450,8 +1461,14 @@ namespace Ninefold.Presentation
                     if (pulse?.TargetId == before.Id)
                     {
                         float reaction = Mathf.Sin(strike*Mathf.PI);
-                        token.Body.transform.position += Vector3.up * reaction * .11f;
-                        token.Body.transform.localScale = token.Scale*(1f+.07f*reaction);
+                        // Resolve the actual outcome before shaping cosmetic
+                        // target feedback; do not make healing look like a hit.
+                        float lift=healingImpact?.045f:
+                            statusOnlyImpact?.032f:damageImpact?.11f:.045f;
+                        float swell=healingImpact?.025f:
+                            statusOnlyImpact?.018f:damageImpact?.07f:.02f;
+                        token.Body.transform.position += Vector3.up * reaction * lift;
+                        token.Body.transform.localScale = token.Scale*(1f+swell*reaction);
                     }
                     if (wildlifeActors.TryGetValue(before.Id,out var wildlifeSpecies))
                     {
@@ -1478,6 +1495,9 @@ namespace Ninefold.Presentation
                             // A real authoritative hit produces a bounded
                             // flinch; no damage or status is inferred by art.
                             float flinch=Mathf.Sin(strike*Mathf.PI);
+                            // Healing never drives hostile recoil; status-only
+                            // reactions remain a restrained acknowledgment.
+                            flinch*=healingImpact?0f:statusOnlyImpact?.28f:1f;
                             PoseAshboundDistal(token,0f,0f,flinch,0f);
                             token.OrganicCore.localRotation *= Quaternion.Euler(
                                 13f*flinch,0,3f*flinch);
