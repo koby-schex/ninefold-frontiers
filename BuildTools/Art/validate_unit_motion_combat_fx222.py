@@ -38,9 +38,17 @@ require("windupRing = MarkerRing(" in battle and
         "windupRing.SetActive(true);" in battle and
         "shockwaveRing.SetActive(!healing);" in battle,
         "New VFX must be reusable rings driven by real committed actions")
-require("tokens.TryGetValue(pulse.UnitId,out var caster)" in battle and
+# PR225 and later refinements use 'source' for the same committed
+# caster token and wrap the health comparison onto multiple C# lines.
+# Validate the actual linkage and healing split, not a local variable name.
+require(("tokens.TryGetValue(pulse.UnitId,out var caster)" in battle or
+         "tokens.TryGetValue(pulse.UnitId,out var source)" in battle) and
         "tokens.TryGetValue(pulse.TargetId,out var target)" in battle and
-        "pulse.AbilityEffect.Health.HealthAfter > pulse.AbilityEffect.Health.HealthBefore" in battle,
+        "bool healing=pulse.AbilityEffect?.Health!=null &&" in battle and
+        "pulse.AbilityEffect.Health.HealthAfter>" in battle and
+        "pulse.AbilityEffect.Health.HealthBefore;" in battle and
+        "shockwaveRing.SetActive(!healing);" in battle and
+        "abilityRing.SetActive(healing);" in battle,
         "Effects must follow the committed source and target, separating healing")
 require("if(newlyDefeated) targetToken.ModelMotion?.Fall();" in battle and
         "impactBefore?.Health?.IsDefeated != true;" in battle,
