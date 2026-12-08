@@ -58,6 +58,55 @@ namespace Ninefold.Presentation
             return texture;
         }
 
+        /// <summary>
+        /// Small, repeatable tangent-space normal detail for the EXISTING
+        /// Ashbound surfaces. Skin, mantle and salvaged equipment should not
+        /// all inherit a wildlife normal map. This changes surface lighting
+        /// only, without creating new markings, symbols, or geometry.
+        /// Packed in URP's expected X-in-alpha / Y-in-green format.
+        /// The integer-periodic waves tile cleanly at 128 pixels.
+        /// </summary>
+        internal static Texture2D CreateAshboundDetailNormal(int variant)
+        {
+            if(variant<0||variant>2)
+                throw new ArgumentOutOfRangeException(nameof(variant));
+            const int size=128;
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
+            {
+                name="Ashbound surface normal / "+variant,
+                filterMode=FilterMode.Trilinear,
+                wrapMode=TextureWrapMode.Repeat,
+                anisoLevel=2
+            };
+            float Height(int x,int y)
+            {
+                float u=2f*Mathf.PI*x/size,v=2f*Mathf.PI*y/size;
+                if(variant==0) // Living Avarin skin: fine, low relief pores.
+                    return .55f+.026f*Mathf.Sin(u*9f+v*3f)*
+                        Mathf.Sin(v*13f-u*2f)+.012f*Mathf.Cos(u*29f+v*17f);
+                if(variant==1) // Existing sensory mantle: aligned living fibers.
+                    return .55f+.032f*Mathf.Sin(u*5f+v*12f+
+                        .5f*Mathf.Sin(u*3f))+.009f*Mathf.Sin(v*31f-u*7f);
+                // Salvaged hardware: angular brushed abrasion; no iconography.
+                return .55f+.040f*Mathf.Sin(u*23f+v*4f)+
+                    .015f*Mathf.Sin(v*19f-u*11f);
+            }
+            var pixels=new Color32[size*size];
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                float dx=(Height(x+1,y)-Height(x-1,y))*2.2f;
+                float dy=(Height(x,y+1)-Height(x,y-1))*2.2f;
+                var normal=new Vector3(-dx,-dy,1f).normalized;
+                byte Encode(float value)=>(byte)Mathf.RoundToInt(
+                    Mathf.Clamp01(value*.5f+.5f)*255f);
+                pixels[y*size+x]=new Color32(255,Encode(normal.y),255,Encode(normal.x));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(true,true);
+            return texture;
+        }
+
         private static Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
         private static Transform Pivot(Transform parent,string label,Vector3 center)
         {
