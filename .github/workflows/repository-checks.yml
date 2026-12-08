@@ -15,56 +15,107 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r BuildTools/Art/requirements-review.txt
+        if: ${{ !cancelled() }}
       - run: python BuildTools/validate_repository.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/validate_battle_wayfinding.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/validate_combat_presentation.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/validate_combat_animation_timing.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_great_strider.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_worldfive_battle_organics.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_worldfive_living_battlefield.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_battlefield_terrain_art.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_playable_bond_models.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_playable_companion_refinement.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_companion_geometry_finish.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_companion_sculpt_taper.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_companion_primary_volumes.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_worldfive_source_sculpt206.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_full_roster_render207.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_worldfive_geometry208.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_character_motion209.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_worldfive_material_finish210.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_model_quality211.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_structural_rebuild212.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_native_roster213.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_layered_motion214.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_playtest_first_run215.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_playtest_cohesion216.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_playtest_stabilization217.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_unity_artplan_import218.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/validate_unity_compile_regressions219.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_player_shell220.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_living_battlefields221.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_unit_motion_combat_fx222.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_premium_ui223.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_tactical_hud224.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_combat_vfx225.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_battle_focus226.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_character_material_depth227.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_native_rigs_atmosphere228.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_combat_performance229.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_geological_depth230.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_final_pair_runtime.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_rift_forager_skinned_review.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_rift_forager_battle_camera_review.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_rift_forager_anatomy_reconstruction.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_rift_forager_sculpt_surface.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_rift_forager_comparison.py --mode sources
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/test_rift_forager_depth_raster.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/review_living_veil.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/review_worldfive_roster.py
+        if: ${{ !cancelled() }}
       - run: git diff --check
+        if: ${{ !cancelled() }}
   core:
     name: Core rules (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
