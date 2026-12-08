@@ -25,7 +25,8 @@ check("public static class WorldFiveCombatPerformance229" in profile and
       "All playable and enemy performance profiles must exist in Core")
 check('Smooth((t-.48f)/.14f)' in profile and
       'Bell(t,.55f,.90f)' in profile and
-      'Bell(t,.55f,.88f)' in profile and
+      'Bell(t,.55f,releaseEnd)' in profile and
+      'Bell(t,settleStart,1f)' in profile and
       'Bell(t,.55f,.94f)' in profile and
       't-.48f' in profile,
       "All distinct visual timings must share the current .55 impact event")
