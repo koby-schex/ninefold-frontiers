@@ -44,6 +44,8 @@ internal static partial class Program
             PlayableStructural212);
         yield return ("World Five source sculpt load planes are finite, local and never modify protected anatomy",
             PlayableSourceLoadPlanes237);
+        yield return ("All four companion source anatomies receive bounded secondary volumes without affecting protected rigs",
+            PlayableRosterSilhouette238);
     }
     private static string BondRoot(string model)
         =>Path.Combine(Directory.GetParent(Directory.GetParent(StriderRoot()).FullName).FullName,
@@ -490,6 +492,39 @@ internal static partial class Program
             throw new Exception("Non-finite animation timeline accepted.");
         }
         catch(ArgumentOutOfRangeException) { }
+    }
+
+    private static void PlayableRosterSilhouette238()
+    {
+        // New sculpt work is attached only to the already-modeled source
+        // sections and the same function used for exported review meshes.
+        var samples=new[]
+        {
+            (R.Bond.GreatStrider,"Ilyth_ShortNeck",new Vector3(0f,5.07f,.87f)),
+            (R.Bond.LivingVeil,"Olyra_Core",new Vector3(0f,2.71f,0f)),
+            (R.Bond.Riftwalker,"Vaskel_Counterweight",new Vector3(-.10f,.80f,0f)),
+            (R.Bond.Burdenbeast,"Tervan_SupportRidge_L0",new Vector3(0f,1.34f,0f))
+        };
+        foreach(var (kind,part,position) in samples)
+        {
+            var normal=Vector3.UnitX;
+            var refined=PlayableBondSculptFinish.RefinePosition(kind,part,position,normal);
+            float delta=Vector3.Distance(position,refined);
+            if(!float.IsFinite(delta)||delta<.001f||delta>.060f)
+                throw new Exception(kind+" lost safe sculpt depth on "+part);
+            var finishedNormal=PlayableBondSculptFinish.RefineNormal(
+                kind,part,position,normal);
+            if(!float.IsFinite(finishedNormal.LengthSquared())||
+                Math.Abs(finishedNormal.Length()-1f)>.01f)
+                throw new Exception(kind+" lost valid sculpt normals on "+part);
+            Equal(position,PlayableBondSculptFinish.RefinePosition(
+                kind,"Avarin_Torso",position,normal));
+            Equal(position,PlayableBondSculptFinish.RefinePosition(
+                kind,"VeilHarness_Regulator",position,normal));
+        }
+        Equal(0,R.Limbs(R.Bond.Riftwalker));
+        Equal(8,R.Limbs(R.Bond.Burdenbeast));
+        Equal(0,R.Limbs(R.Bond.LivingVeil));
     }
 
     private static void PlayableSourceLoadPlanes237()

@@ -86,6 +86,37 @@ namespace Ninefold.Core.Content
         }
 
         /// <summary>
+        /// Non-destructive contour finish for ORIGINAL fitted equipment only.
+        /// The six Ashbound assignments keep their existing wearable parts,
+        /// position, rig attachment, and material identity; subtle angular
+        /// bevels are cut into the original closed loft, not added as pieces.
+        /// Caps and original landmarks remain identical.
+        /// </summary>
+        public static float SurfaceContour(Piece part,int ring,int sector)
+        {
+            if(part==null)throw new ArgumentNullException(nameof(part));
+            int rings=(part.Centers.Length-1)*2+1;
+            if(ring<0||ring>=rings||sector<0||sector>=part.Sides)
+                throw new ArgumentOutOfRangeException(nameof(ring));
+            if(part.Role!=SurfaceRole.Gear && part.Role!=SurfaceRole.Wake)
+                return 1f;
+            // Each already named role gets subtly different physical edge
+            // breakup without any new canon ornament or additional geometry.
+            float strength=Starts(part.Name,"Forager ")?.019f:
+                Starts(part.Name,"Striker ")?.027f:
+                Starts(part.Name,"Castigator ")?.023f:
+                Starts(part.Name,"Wrecker ")?.029f:
+                Starts(part.Name,"Seer ")?.017f:
+                Starts(part.Name,"Witness ")?.021f:.012f;
+            float t=ring/(float)(rings-1);
+            float taper=MathF.Sin(t*MathF.PI);
+            float angle=sector*2f*MathF.PI/part.Sides;
+            // Entire angular cycles close without a visible UV seam.
+            float facet=MathF.Cos(angle*6f+ring*.12f);
+            return 1f+strength*taper*taper*facet;
+        }
+
+        /// <summary>
         /// Smooth closed, genuinely triangulated wearable loft. Hermite
         /// centerline refinement preserves original ring landmarks; radius
         /// interpolation stays positive. Closed cap normals face outward.
@@ -138,8 +169,9 @@ namespace Ninefold.Core.Content
                 {
                     float a=j*2f*MathF.PI/sides;
                     float ripple=1f+.012f*MathF.Sin(j*2.7f+i*.465f);
+                    float contour=SurfaceContour(part,i,j);
                     Add(points[i]+(axis*MathF.Cos(a)*widths[i].X+
-                        other*MathF.Sin(a)*widths[i].Y)*ripple,
+                        other*MathF.Sin(a)*widths[i].Y)*(ripple*contour),
                         (float)j/sides,(float)i/(rings-1));
                 }
             }
