@@ -24,6 +24,8 @@ internal static partial class Program
             RosterWearableGeometry);
         yield return ("Six Ashbound signature equipment lofts have role-specific closed bounded contours",
             RosterSilhouetteFinish238);
+        yield return ("Four highest-overlap Ashbound signature tools have distinct bounded sculpt with original caps and rig joints",
+            RosterSignatureSculpt240);
         yield return ("All six Avarin body shapes and five new tailored fieldcloth profiles keep actual source fit",
             RosterBodyAndCloth);
         yield return ("Five Ashbound distal joint motion profiles use bounded differential gait, attack, recoil and defeat",
@@ -198,6 +200,63 @@ internal static partial class Program
                     if(eye<-.035f||eye>.06f)
                         throw new Exception("Role-specific sculpt occluded face clearance");
                 }
+    }
+
+    private static void RosterSignatureSculpt240()
+    {
+        // Pairs singled out by the actual full-rest-mesh PR239 overlap
+        // measurement. Distinct mid-span sculpt must not move the original
+        // attachment/end caps, living tissue, or six-role rig assignments.
+        string[] names={
+            "Forager hooked route reader",
+            "Castigator right forearm cage",
+            "Seer offset Wake capture cassette",
+            "Witness right camp registry satchel"
+        };
+        int[] roles={0,2,4,5};
+        var distinct=new HashSet<string>(StringComparer.Ordinal);
+        for(int i=0;i<names.Length;i++)
+        {
+            int role=roles[i];
+            var piece=AshboundWearablePlan.Build(role)
+                .Single(p=>p.Name==names[i]);
+            int rings=(piece.Centers.Length-1)*2+1;
+            var first=AshboundWearablePlan.SignatureCenterOffset(piece,0);
+            var last=AshboundWearablePlan.SignatureCenterOffset(piece,rings-1);
+            if(first.Length()>1e-5f||last.Length()>1e-5f)
+                throw new Exception("Signature sculpt moved original end caps: "+piece.Name);
+            Equal(1f,AshboundWearablePlan.SignatureWidthScale(piece,0));
+            Equal(1f,AshboundWearablePlan.SignatureWidthScale(piece,rings-1));
+            var center=AshboundWearablePlan.SignatureCenterOffset(piece,rings/2);
+            float midWidth=AshboundWearablePlan.SignatureWidthScale(piece,rings/2);
+            if(center.Length()<.045f||center.Length()>.085f||
+               midWidth<.90f||midWidth>1.11f)
+                throw new Exception("Signature sculpt outside canonical envelope: "+piece.Name);
+            distinct.Add(center.X.ToString("R")+":"+center.Z.ToString("R"));
+            for(int ring=0;ring<rings;ring++)
+            {
+                var p=AshboundWearablePlan.SignatureCenterOffset(piece,ring);
+                float width=AshboundWearablePlan.SignatureWidthScale(piece,ring);
+                if(!float.IsFinite(p.Length())||p.Length()>.085f||
+                   !float.IsFinite(width)||width<.90f||width>1.11f)
+                    throw new Exception("Unbounded signature silhouette: "+piece.Name);
+            }
+            // Existing topology check below independently verifies every
+            // rebuilt piece's watertight triangles and unit normals.
+            var mesh=AshboundWearablePlan.Geometry(piece);
+            if(mesh.Vertices.Count!=rings*piece.Sides+2 ||
+                mesh.TriangleCount<60)
+                throw new Exception("Signature rebuild changed topology: "+piece.Name);
+            if(AshboundWearablePlan.JointFor(piece.Name,role)<0)
+                throw new Exception("Signature piece became detached: "+piece.Name);
+        }
+        if(distinct.Count!=4)
+            throw new Exception("Signature tools cloned one another's contour.");
+        var skin=AshboundWearablePlan.Build(0).First(
+            p=>p.Name.StartsWith("Living crescent ",StringComparison.Ordinal));
+        int skinMid=(skin.Centers.Length-1);
+        Equal(0f,AshboundWearablePlan.SignatureCenterOffset(skin,skinMid).Length());
+        Equal(1f,AshboundWearablePlan.SignatureWidthScale(skin,skinMid));
     }
 
     private static void RosterSilhouetteFinish238()

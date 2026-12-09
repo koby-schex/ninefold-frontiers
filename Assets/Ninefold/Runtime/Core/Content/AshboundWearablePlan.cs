@@ -117,6 +117,51 @@ namespace Ninefold.Core.Content
         }
 
         /// <summary>
+        /// Refine the EXISTING signature equipment on the four most similar
+        /// Ashbound silhouettes in the actual measured PR239 report.
+        /// Intermediate loft rings receive a distinct, bounded bending
+        /// direction. Both original attachment/end caps stay unchanged.
+        /// No anatomy, parts, rig assignments, mechanics or symbols added.
+        /// </summary>
+        public static Vector3 SignatureCenterOffset(Piece part,int ring)
+        {
+            if(part==null)throw new ArgumentNullException(nameof(part));
+            int rings=(part.Centers.Length-1)*2+1;
+            if(ring<0||ring>=rings)
+                throw new ArgumentOutOfRangeException(nameof(ring));
+            float t=ring/(float)(rings-1);
+            float weight=MathF.Sin(t*MathF.PI);
+            weight*=weight;
+            // Shape the already modeled source apparatus along its original
+            // span, emphasizing different directions for adjacent roles.
+            if(part.Name=="Castigator right forearm cage")
+                return new Vector3(.062f*weight,0f,.038f*weight);
+            if(part.Name=="Witness right camp registry satchel")
+                return new Vector3(-.052f*weight,0f,-.034f*weight);
+            if(part.Name=="Forager hooked route reader")
+                return new Vector3(-.034f*weight,0f,.067f*weight);
+            if(part.Name=="Seer offset Wake capture cassette")
+                return new Vector3(.045f*weight,0f,-.042f*weight);
+            return Vector3.Zero;
+        }
+
+        public static float SignatureWidthScale(Piece part,int ring)
+        {
+            if(part==null)throw new ArgumentNullException(nameof(part));
+            int rings=(part.Centers.Length-1)*2+1;
+            if(ring<0||ring>=rings)
+                throw new ArgumentOutOfRangeException(nameof(ring));
+            float t=ring/(float)(rings-1);
+            float weight=MathF.Sin(t*MathF.PI);
+            weight*=weight;
+            if(part.Name=="Castigator right forearm cage")return 1f+.10f*weight;
+            if(part.Name=="Witness right camp registry satchel")return 1f-.075f*weight;
+            if(part.Name=="Forager hooked route reader")return 1f+.055f*weight;
+            if(part.Name=="Seer offset Wake capture cassette")return 1f-.060f*weight;
+            return 1f;
+        }
+
+        /// <summary>
         /// Smooth closed, genuinely triangulated wearable loft. Hermite
         /// centerline refinement preserves original ring landmarks; radius
         /// interpolation stays positive. Closed cap normals face outward.
@@ -170,8 +215,10 @@ namespace Ninefold.Core.Content
                     float a=j*2f*MathF.PI/sides;
                     float ripple=1f+.012f*MathF.Sin(j*2.7f+i*.465f);
                     float contour=SurfaceContour(part,i,j);
-                    Add(points[i]+(axis*MathF.Cos(a)*widths[i].X+
-                        other*MathF.Sin(a)*widths[i].Y)*(ripple*contour),
+                    float silhouette=SignatureWidthScale(part,i);
+                    var offset=SignatureCenterOffset(part,i);
+                    Add(points[i]+offset+(axis*MathF.Cos(a)*widths[i].X+
+                        other*MathF.Sin(a)*widths[i].Y)*(ripple*contour*silhouette),
                         (float)j/sides,(float)i/(rings-1));
                 }
             }
