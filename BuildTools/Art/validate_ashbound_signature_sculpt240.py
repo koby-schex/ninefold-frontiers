@@ -34,7 +34,7 @@ require('float weight=MathF.Sin(t*MathF.PI);' in gear and
 require("AshboundWearablePlan.Geometry(piece)" in battle and
         "AshboundWearablePlan.Geometry(piece)" in export and
         "RosterSignatureSculpt240" in tests and
-        "Equal(0f,first.Length());Equal(0f,last.Length());" in tests and
+        "if(first.Length()>1e-5f||last.Length()>1e-5f)" in tests and
         "mesh.Vertices.Count!=rings*piece.Sides+2" in tests and
         "if(distinct.Count!=4)" in tests,
         "Native shared geometry, attachment preservation and Core tests required")
