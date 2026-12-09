@@ -10,6 +10,7 @@ on:
       - 'BuildTools/Art/FirstEncounterMeshExport/**'
       - 'BuildTools/Art/review_first_encounter_models.py'
       - 'BuildTools/Art/review_ashbound_full_roster.py'
+      - 'BuildTools/Art/audit_ashbound_silhouettes239.py'
       - 'Assets/Ninefold/Runtime/Core/Content/AshboundWearablePlan.cs'
       - 'Assets/Ninefold/Runtime/Core/Content/AshboundRosterMotion.cs'
       - 'Assets/Ninefold/Runtime/Core/Content/FirstEncounterForagerCloth.cs'
@@ -34,6 +35,8 @@ jobs:
         run: python BuildTools/Art/review_first_encounter_models.py FirstEncounterReview
       - name: Review exact assembled six-member Ashbound models
         run: python BuildTools/Art/review_ashbound_full_roster.py FirstEncounterReview/FullAshboundRoster
+      - name: Measure actual silhouette coverage and equipment differences
+        run: python BuildTools/Art/audit_ashbound_silhouettes239.py FirstEncounterReview/FullAshboundRoster
       - uses: actions/upload-artifact@v4
         with:
           name: first-encounter-runtime-mesh-models
