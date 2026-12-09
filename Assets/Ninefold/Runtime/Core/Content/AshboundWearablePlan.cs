@@ -142,6 +142,13 @@ namespace Ninefold.Core.Content
                 return new Vector3(-.034f*weight,0f,.067f*weight);
             if(part.Name=="Seer offset Wake capture cassette")
                 return new Vector3(.045f*weight,0f,-.042f*weight);
+            // Existing blunt contact and ground-anchor parts should read
+            // as distinctly authored mechanical silhouettes from the
+            // normal portrait battle view, never as new limbs or weapons.
+            if(part.Name=="Striker blunt contact ridge")
+                return new Vector3(.071f*weight,0f,-.022f*weight);
+            if(part.Name=="Wrecker right anchor contact-pad")
+                return new Vector3(-.064f*weight,0f,.036f*weight);
             return Vector3.Zero;
         }
 
@@ -158,6 +165,8 @@ namespace Ninefold.Core.Content
             if(part.Name=="Witness right camp registry satchel")return 1f-.075f*weight;
             if(part.Name=="Forager hooked route reader")return 1f+.055f*weight;
             if(part.Name=="Seer offset Wake capture cassette")return 1f-.060f*weight;
+            if(part.Name=="Striker blunt contact ridge")return 1f+.085f*weight;
+            if(part.Name=="Wrecker right anchor contact-pad")return 1f+.110f*weight;
             return 1f;
         }
 
