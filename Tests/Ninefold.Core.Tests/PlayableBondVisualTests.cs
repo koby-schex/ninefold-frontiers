@@ -502,7 +502,7 @@ internal static partial class Program
         {
             (R.Bond.GreatStrider,"Ilyth_ShortNeck",new Vector3(0f,5.07f,.87f)),
             (R.Bond.LivingVeil,"Olyra_Core",new Vector3(0f,2.71f,0f)),
-            (R.Bond.Riftwalker,"Vaskel_Counterweight",new Vector3(-.10f,.80f,.18f)),
+            (R.Bond.Riftwalker,"Vaskel_Counterweight",new Vector3(-.10f,.80f,0f)),
             (R.Bond.Burdenbeast,"Tervan_SupportRidge_L0",new Vector3(0f,1.34f,0f))
         };
         foreach(var (kind,part,position) in samples)
