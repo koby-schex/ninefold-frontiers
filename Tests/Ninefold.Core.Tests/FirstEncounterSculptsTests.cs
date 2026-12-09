@@ -223,7 +223,8 @@ internal static partial class Program
             int rings=(piece.Centers.Length-1)*2+1;
             var first=AshboundWearablePlan.SignatureCenterOffset(piece,0);
             var last=AshboundWearablePlan.SignatureCenterOffset(piece,rings-1);
-            Equal(0f,first.Length());Equal(0f,last.Length());
+            if(first.Length()>1e-5f||last.Length()>1e-5f)
+                throw new Exception("Signature sculpt moved original end caps: "+piece.Name);
             Equal(1f,AshboundWearablePlan.SignatureWidthScale(piece,0));
             Equal(1f,AshboundWearablePlan.SignatureWidthScale(piece,rings-1));
             var center=AshboundWearablePlan.SignatureCenterOffset(piece,rings/2);
