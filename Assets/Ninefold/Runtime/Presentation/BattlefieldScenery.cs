@@ -252,6 +252,16 @@ namespace Ninefold.Presentation
                 floorSurface.SetFloat("_BumpScale",normalStrength);
             if(coverSurface.HasProperty("_BumpScale"))
                 coverSurface.SetFloat("_BumpScale",normalStrength);
+            // De-emphasize only distant relief and floor seams, not cover,
+            // tactical markers or the shape of existing terrain.
+            var stage=Ninefold.Core.Content.WorldFiveBattleReadability.ForMood(scene.Mood);
+            if(scene.Mood!=Plan.Mood.Neutral)
+            {
+                var threads=palette[(int)Plan.Surface.Threads];
+                var farShelf=palette[(int)Plan.Surface.FarShelf];
+                threads.color=Color.Lerp(floorSurface.color,threads.color,stage.ThreadWeight);
+                farShelf.color=Color.Lerp(ColorOf(scene.Sky),farShelf.color,stage.ShelfWeight);
+            }
             restingThreads=palette[(int)Plan.Surface.Threads].color;
             restingSlowEdge=palette[(int)Plan.Surface.SlowEdge].color;
             restingOuterRidge=palette[(int)Plan.Surface.OuterRidge].color;

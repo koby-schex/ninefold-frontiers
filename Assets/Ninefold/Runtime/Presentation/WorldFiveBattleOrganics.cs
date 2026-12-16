@@ -152,13 +152,21 @@ namespace Ninefold.Presentation
 
         internal static void Ashbound(GameObject root,int kind,
             Material skin,Material mantle,Material fabric,Material gear,
-            Material conduit,Material dark,List<Mesh> owned)
+            Material conduit,Material dark,List<Mesh> owned,
+            Material strikerContact,Material wreckerContact)
         {
             var bones=GroupAshboundMotion(root,kind);
             var materials=new[]{skin,mantle,fabric,gear,conduit,dark};
             foreach(var piece in AshboundWearablePlan.Build(kind))
-                Part(root,owned,piece,materials[(int)piece.Role],
-                    bones[AshboundWearablePlan.JointFor(piece.Name,kind)]);
+            {
+                var material=WorldFiveBattleReadability.ForWearable(kind,piece.Name) switch
+                {
+                    WorldFiveBattleReadability.Signature.Striker => strikerContact,
+                    WorldFiveBattleReadability.Signature.Wrecker => wreckerContact,
+                    _ => materials[(int)piece.Role]
+                };
+                Part(root,owned,piece,material,bones[AshboundWearablePlan.JointFor(piece.Name,kind)]);
+            }
             // Co-material gear surfaces are batched per moving bone.
             // Keep the head separate: living mantle movement is independent
             // of the original facial relief and external equipment.
