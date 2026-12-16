@@ -237,7 +237,7 @@ namespace Ninefold.Core.Content
             float sternum=.004f*(float)Math.Exp(-(
                 x*x/.041f+(y-.24f)*(y-.24f)/.019f+
                 (z+.035f)*(z+.035f)/.047f));
-            return d+temple+waist+sternum;
+            return d+temple+waist+sternum+AshboundDetailSculpt.TempleRelief(x,y,z);
         }
         public static float TorsoWidth(Enemy kind)
         {

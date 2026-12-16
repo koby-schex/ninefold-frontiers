@@ -18,9 +18,10 @@ def require(yes,msg):
     if not yes:raise AssertionError(msg)
 require("public static Vector3 SignatureCenterOffset(Piece part,int ring)" in gear and
         "public static float SignatureWidthScale(Piece part,int ring)" in gear and
-        "float silhouette=SignatureWidthScale(part,i);" in gear and
-        "var offset=SignatureCenterOffset(part,i);" in gear and
-        "*(ripple*contour*silhouette)" in gear,
+        "float silhouette=SignatureWidthScale(part,lo);" in gear and
+        "var offset=SignatureCenterOffset(part,lo);" in gear and
+        "Vector3.Lerp(offset,SignatureCenterOffset(part,hi),step)" in gear and
+        "*(ripple*contour*silhouette*machining)" in gear,
         "Changes must deform actual existing closed loft rings, not separate review-only geometry")
 for role in ("Castigator right forearm cage","Witness right camp registry satchel",
              "Forager hooked route reader","Seer offset Wake capture cassette"):
@@ -35,7 +36,7 @@ require("AshboundWearablePlan.Geometry(piece)" in battle and
         "AshboundWearablePlan.Geometry(piece)" in export and
         "RosterSignatureSculpt240" in tests and
         "if(first.Length()>1e-5f||last.Length()>1e-5f)" in tests and
-        "mesh.Vertices.Count!=rings*piece.Sides+2" in tests and
+        "mesh.Vertices.Count!=AshboundWearablePlan.DetailedRingCount(piece)*piece.Sides+2" in tests and
         "if(distinct.Count!=4)" in tests,
         "Native shared geometry, attachment preservation and Core tests required")
 require("silhouette-audit239.json" in audit and

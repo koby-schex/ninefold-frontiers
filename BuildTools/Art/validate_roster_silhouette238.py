@@ -25,9 +25,9 @@ require("public static float SurfaceContour(Piece part,int ring,int sector)" in 
         "float taper=MathF.Sin(t*MathF.PI);" in equipment and
         "float facet=MathF.Cos(angle*6f+ring*.12f);" in equipment and
         "return 1f+strength*taper*taper*facet;" in equipment and
-        "float contour=SurfaceContour(part,i,j);" in equipment and
-        (")*(ripple*contour)" in equipment or
-         "*(ripple*contour*silhouette)" in equipment),
+        "float contour=SurfaceContour(part,lo,j);" in equipment and
+        "contour+=(SurfaceContour(part,hi,j)-contour)*step;" in equipment and
+        "*(ripple*contour*silhouette*machining)" in equipment,
         "Distinct equipment facet contours must affect the REAL closed wearable loft")
 for role in ("Forager ","Striker ","Castigator ","Wrecker ","Seer ","Witness "):
     require(f'Starts(part.Name,"{role}")' in equipment,

@@ -9,6 +9,10 @@ namespace Ninefold.Core.Content
     public static class AshboundSurfacePlan
     {
         public enum Grain { Hide, Mantle, Cloth, Salvage }
+        public const int TileSize = 128;
+
+        public static byte EncodedTone(Grain grain,int x,int y)=>
+            (byte)MathF.Round(Tone(grain,x/(float)TileSize,y/(float)TileSize)*255f);
 
         // Shared by the live Unity renderer and OBJ review material export.
         public static Vector3 Tint(Role role)=>role switch

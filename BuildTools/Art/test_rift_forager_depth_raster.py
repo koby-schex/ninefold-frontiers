@@ -67,9 +67,26 @@ def test_reject_invalid_input():
     check(np.asarray(no_hit).shape==(8,8,3),"Unexpected framebuffer dimensions")
 
 
+def test_smooth_shading_and_exported_tile():
+    base = Image.new("RGB", (12, 12))
+    xy = np.asarray([[0, 0], [11, 0], [0, 11]], float)
+    tri = np.asarray([[0, 1, 2]], np.int32)
+    shades = np.asarray([[[200, 160, 120], [100, 80, 60], [200, 160, 120]]], np.uint8)
+    uv = np.asarray([[0, 0], [1, 0], [0, 1]], float)
+    tiles = np.asarray([[[255, 128], [255, 128]]], np.uint8)
+    flat = np.asarray(draw_mesh_with_depth(base, xy, [0, 0, 0], tri, shades))
+    textured = np.asarray(draw_mesh_with_depth(base, xy, [0, 0, 0], tri, shades,
+        texcoords=uv, tile_indices=[0], albedo_tiles=tiles))
+    check(flat[1, 8, 0] < flat[1, 1, 0], "Vertex shade failed to interpolate")
+    check(textured[1, 1, 0] == flat[1, 1, 0], "White albedo did not preserve shade")
+    check(abs(int(textured[1, 8, 0])*2-int(flat[1, 8, 0])) <= 2,
+          "Sampled grayscale albedo did not multiply the interpolated color")
+
+
 if __name__=="__main__":
     test_order_independent_overlap()
     test_per_pixel_intersection()
     test_reject_invalid_input()
+    test_smooth_shading_and_exported_tile()
     print("PASS genuine per-pixel z-test order independence and intersecting triangle visibility")
     print("PASS invalid depth rejection and offscreen geometry safety")
