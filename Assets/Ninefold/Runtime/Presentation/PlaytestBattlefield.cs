@@ -120,25 +120,35 @@ namespace Ninefold.Presentation
             }
             friendly = Make(new Color(.14f, .72f, .8f)); enemy = Make(new Color(.94f, .34f, .27f));
             sillrunner = Make(new Color(.43f,.62f,.50f)); seamstalker = Make(new Color(.49f,.35f,.58f));
-            avarinSkin = Make(new Color(.43f,.48f,.50f));
-            avarinMantle = Make(new Color(.32f,.42f,.46f));
-            avarinFabric = Make(new Color(.23f,.24f,.28f));
-            avarinGear = Make(new Color(.52f,.45f,.42f));
-            avarinWake = Make(new Color(.66f,.48f,.39f));
-            avarinShadow = Make(new Color(.13f,.19f,.23f));
+            Material AshboundMaterial(AshboundWearablePlan.SurfaceRole role)
+            {
+                var tint=AshboundSurfacePlan.Tint(role);
+                return Make(new Color(tint.X,tint.Y,tint.Z));
+            }
+            avarinSkin = AshboundMaterial(AshboundWearablePlan.SurfaceRole.Skin);
+            avarinMantle = AshboundMaterial(AshboundWearablePlan.SurfaceRole.Mantle);
+            avarinFabric = AshboundMaterial(AshboundWearablePlan.SurfaceRole.Fabric);
+            avarinGear = AshboundMaterial(AshboundWearablePlan.SurfaceRole.Gear);
+            avarinWake = AshboundMaterial(AshboundWearablePlan.SurfaceRole.Wake);
+            avarinShadow = AshboundMaterial(AshboundWearablePlan.SurfaceRole.Dark);
             foragerSkin=Make(avarinSkin.color);foragerFabric=Make(avarinFabric.color);
             runnerAccent=Make(new Color(.51f,.58f,.52f));
             stalkerAccent=Make(new Color(.43f,.39f,.46f));
             foreach(var m in new[]{sillrunner,seamstalker,avarinSkin,avarinMantle,
                 avarinFabric,avarinGear,avarinWake,avarinShadow})
                 if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",.24f);
-            var hideTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(17);
+            var hideTexture=WorldFiveBattleOrganics.CreateAshboundAlbedo(AshboundSurfacePlan.Grain.Hide);
             var runnerHide=WorldFiveBattleOrganics.CreateSurfaceTexture(113);
             var stalkerHide=WorldFiveBattleOrganics.CreateSurfaceTexture(197);
-            var mantleTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(41);
-            var equipmentTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(73);
-            // Five tiny 128px pooled maps, never a texture per actor.
-            // Species-specific neutral grain changes no canonical colors.
+            var mantleTexture=WorldFiveBattleOrganics.CreateAshboundAlbedo(AshboundSurfacePlan.Grain.Mantle);
+            var equipmentTexture=WorldFiveBattleOrganics.CreateAshboundAlbedo(AshboundSurfacePlan.Grain.Salvage);
+            var clothTexture=WorldFiveBattleOrganics.CreateAshboundAlbedo(AshboundSurfacePlan.Grain.Cloth);
+            // Keep the previous shared dark surface on wildlife eyes/feet.
+            // New Ashbound cloth and metal grain never allocate per actor.
+            var sharedDarkTexture=WorldFiveBattleOrganics.CreateSurfaceTexture(73);
+            organicTextures.Add(sharedDarkTexture);
+            avarinShadow.mainTexture=sharedDarkTexture;
+            organicTextures.Add(clothTexture);
             organicTextures.Add(hideTexture);organicTextures.Add(runnerHide);
             organicTextures.Add(stalkerHide);organicTextures.Add(mantleTexture);
             organicTextures.Add(equipmentTexture);
@@ -147,7 +157,8 @@ namespace Ninefold.Presentation
             avarinSkin.mainTexture=hideTexture;
             avarinMantle.mainTexture=mantleTexture;
             foragerSkin.mainTexture=hideTexture;
-            foragerFabric.mainTexture=equipmentTexture;
+            foragerFabric.mainTexture=clothTexture;
+            avarinFabric.mainTexture=clothTexture;
             runnerAccent.mainTexture=runnerHide;
             stalkerAccent.mainTexture=stalkerHide;
             // Real differentiated surface normal response for the three new
@@ -177,11 +188,13 @@ namespace Ninefold.Presentation
             // Existing provisional Ashbound surfaces previously reused the
             // wildlife normal maps. Keep the same shared materials, but give
             // Avarin anatomy, its mantle and salvaged equipment distinct,
-            // subtle lighting detail. Three tiny per-battle textures are
+            // subtle lighting detail. Four tiny per-battle textures are
             // pooled and destroyed with all other organic resources.
             var avarinDetail=WorldFiveBattleOrganics.CreateAshboundDetailNormal(0);
             var mantleDetail=WorldFiveBattleOrganics.CreateAshboundDetailNormal(1);
             var salvageDetail=WorldFiveBattleOrganics.CreateAshboundDetailNormal(2);
+            var clothDetail=WorldFiveBattleOrganics.CreateAshboundDetailNormal(3);
+            organicTextures.Add(clothDetail);
             organicTextures.Add(avarinDetail);
             organicTextures.Add(mantleDetail);
             organicTextures.Add(salvageDetail);
@@ -189,8 +202,8 @@ namespace Ninefold.Presentation
             SurfaceNormal(foragerSkin,avarinDetail,.24f,.32f);
             SurfaceNormal(avarinMantle,mantleDetail,.22f,.27f);
             SurfaceNormal(avarinShadow,mantleDetail,.16f,.18f);
-            SurfaceNormal(avarinFabric,salvageDetail,.13f,.23f);
-            SurfaceNormal(foragerFabric,salvageDetail,.13f,.23f);
+            SurfaceNormal(avarinFabric,clothDetail,.13f,.23f);
+            SurfaceNormal(foragerFabric,clothDetail,.13f,.23f);
             SurfaceNormal(avarinGear,salvageDetail,.30f,.28f);
             SurfaceNormal(avarinWake,salvageDetail,.33f,.22f);
             var clothResponse=FirstEncounterBattleArt.SurfaceResponse(false);
@@ -206,7 +219,7 @@ namespace Ninefold.Presentation
             }
             Response(avarinFabric,clothResponse);Response(foragerFabric,clothResponse);
             Response(avarinGear,salvageResponse);Response(avarinWake,salvageResponse);
-            foreach(var m in new[]{avarinFabric,avarinGear,avarinWake,avarinShadow})
+            foreach(var m in new[]{avarinGear,avarinWake})
                 m.mainTexture=equipmentTexture;
             // A single shader-response hierarchy across all six Ashbound
             // and both wildlife species; no per-enemy material allocation.

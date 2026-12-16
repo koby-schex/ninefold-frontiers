@@ -82,10 +82,16 @@ internal static class Program
             }
             Console.WriteLine(kind+" full rest asset: "+offset+" vertices with "+parts.Count+" exact wearables.");
         }
-        File.WriteAllText(Path.Combine(directory,"AshboundRuntime.mtl"),
-            "newmtl skin\nKd 0.43 0.48 0.50\nnewmtl mantle\nKd 0.32 0.42 0.46\n"+
-            "newmtl fabric\nKd 0.23 0.24 0.28\nnewmtl gear\nKd 0.52 0.45 0.42\n"+
-            "newmtl wake\nKd 0.66 0.48 0.39\nnewmtl dark\nKd 0.13 0.19 0.23\n");
+        var mtl=new StringBuilder();
+        foreach(Ninefold.Core.Content.AshboundWearablePlan.SurfaceRole slot in
+            Enum.GetValues(typeof(Ninefold.Core.Content.AshboundWearablePlan.SurfaceRole)))
+        {
+            var tint=Ninefold.Core.Content.AshboundSurfacePlan.Tint(slot);
+            mtl.Append("newmtl ").Append(slot.ToString().ToLowerInvariant()).Append('\n')
+                .Append("Kd ").Append(F(tint.X)).Append(' ').Append(F(tint.Y)).Append(' ')
+                .Append(F(tint.Z)).Append('\n');
+        }
+        File.WriteAllText(Path.Combine(directory,"AshboundRuntime.mtl"),mtl.ToString());
     }
 
     private static void WriteMesh(string path,string label,S.Surface m)

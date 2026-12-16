@@ -20,12 +20,29 @@ ROSTER = {
     "AfterechoSeer":"External capture assembly",
     "CampWitness":"Registry and left relay",
 }
-PALETTE = {
-    "skin":(.43,.48,.50), "mantle":(.32,.42,.46),
-    "fabric":(.23,.24,.28), "gear":(.52,.45,.42),
-    "wake":(.66,.48,.39), "dark":(.13,.19,.23),
-}
-def load(path):
+REQUIRED_ROLES = {"skin", "mantle", "fabric", "gear", "wake", "dark"}
+
+def palette_from_mtl(path):
+    palette = {}
+    name = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        words = line.split()
+        if not words:
+            continue
+        if words[0] == "newmtl":
+            name = words[1]
+        elif words[0] == "Kd":
+            palette[name] = tuple(float(x) for x in words[1:4])
+    if set(palette) != REQUIRED_ROLES or any(
+        len(c) != 3 or not all(math.isfinite(x) and 0 <= x <= 1 for x in c)
+        for c in palette.values()
+    ):
+        raise ValueError("Missing or out-of-range runtime material colors")
+    return palette
+
+def load(path, palette=None):
+    if palette is None:
+        palette = palette_from_mtl(path.parent / "AshboundRuntime.mtl")
     v,n,f,roles,objects=[],[],[],[],[]
     material=None
     for row in path.read_text(encoding="utf-8").splitlines():
@@ -41,11 +58,11 @@ def load(path):
     v=np.asarray(v);n=np.asarray(n);f=np.asarray(f,dtype=np.int32)
     if len(v)!=len(n) or len(f)<18000 or len(objects)<30 or f.shape[1]!=3:
         raise ValueError("Incomplete assembled runtime geometry: "+str(path))
-    if set(roles)!=set(PALETTE) or not np.isfinite(v).all() or not np.isfinite(n).all():
+    if set(roles)!=REQUIRED_ROLES or not np.isfinite(v).all() or not np.isfinite(n).all():
         raise ValueError("Missing real material/vertex data: "+str(path))
     if not any(s.startswith("Living_crescent_") for s in objects):
         raise ValueError("Missing natural crescent")
-    color=np.asarray([PALETTE[m] for m in roles])
+    color=np.asarray([palette[m] for m in roles])
     norm=n[f].mean(axis=1)
     norm/=np.maximum(1e-8,np.linalg.norm(norm,axis=1))[:,None]
     light=np.asarray([-.42,.82,.56]);light/=np.linalg.norm(light)

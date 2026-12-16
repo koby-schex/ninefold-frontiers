@@ -170,6 +170,24 @@ namespace Ninefold.Core.Content
             return 1f;
         }
 
+        // The living crescent and its filaments shared the head bone but
+        // projected sideways like rigid horns. Sweep only those existing
+        // organic pieces back towards the nape; tools and facial pieces
+        // keep their original rest-space positions and joint bindings.
+        public static Vector3 LivingMantlePoint(string name,Vector3 point)
+        {
+            bool crescent=Starts(name,"Living crescent ");
+            if(!crescent&&!Starts(name,"Mantle filament "))return point;
+            float abs=MathF.Abs(point.X);
+            float t=MathF.Max(0f,MathF.Min(1f,(abs-.105f)/.365f));
+            float sweep=t*t*(3f-2f*t);
+            float distance=abs/.19f;
+            float root=MathF.Max(0f,1f-distance*distance);
+            return new Vector3(point.X*(1f-.28f*sweep),
+                point.Y-.076f*sweep,
+                point.Z-.192f*sweep+(crescent?.125f*root:0f));
+        }
+
         /// <summary>
         /// Smooth closed, genuinely triangulated wearable loft. Hermite
         /// centerline refinement preserves original ring landmarks; radius
@@ -196,7 +214,7 @@ namespace Ninefold.Core.Content
             }
             void Add(Vector3 p,float u,float v)
             {
-                p+=part.Position;
+                p=LivingMantlePoint(part.Name,p+part.Position);
                 mesh.Vertices.Add(new[]{p.X,p.Y,p.Z});
                 mesh.Normals.Add(new float[3]);
                 mesh.UVs.Add(new[]{u,v});
@@ -318,8 +336,8 @@ namespace Ninefold.Core.Content
                     P(side*.20f,.29f,-.067f),new[]{
                     P(0,.078f,0),P(side*.045f,.012f,.028f),
                     P(side*.066f,-.105f,.045f)
-                },new[]{R(.055f,.042f),R(.130f*bulk,.075f),
-                    R(.047f,.041f)},18);
+                },new[]{R(.047f,.036f),R(.106f*bulk,.060f),
+                    R(.044f,.034f)},18);
             }
             // Damage-worn, non-magical clothing + deliberately external Wake.
             Part(root,owned,"Field mantle drape",fabric,Vector3.Zero,new[]{
@@ -468,14 +486,14 @@ namespace Ninefold.Core.Content
             bool striker=armored;
             // Explicit face architecture. No sphere-blob face or floating eyes.
             Part(root,owned,"Temple brow bridge",skin,P(0,.72f,.127f),
-                new[]{P(-.155f,0,0),P(-.085f,.018f,.02f),
-                      P(0,.022f,.027f),P(.085f,.018f,.02f),
-                      P(.155f,0,0)},
-                new[]{R(.014f,.018f),R(.037f,.026f),R(.035f,.028f),
-                      R(.037f,.026f),R(.014f,.018f)},14);
-            Part(root,owned,"Temple mouth relief",dark,P(0,.495f,.157f),
-                new[]{P(-.052f,.005f,0),P(0,0,.018f),P(.052f,.005f,0)},
-                new[]{R(.008f,.010f),R(.014f,.012f),R(.008f,.010f)},12);
+                new[]{P(-.127f,0,-.008f),P(-.075f,.015f,.017f),
+                      P(0,.019f,.021f),P(.075f,.015f,.017f),
+                      P(.127f,0,-.008f)},
+                new[]{R(.010f,.013f),R(.026f,.019f),R(.028f,.022f),
+                      R(.026f,.019f),R(.010f,.013f)},14);
+            Part(root,owned,"Temple mouth relief",dark,P(0,.519f,.145f),
+                new[]{P(-.040f,.003f,-.009f),P(0,0,.005f),P(.040f,.003f,-.009f)},
+                new[]{R(.005f,.007f),R(.009f,.008f),R(.005f,.007f)},12);
             for(float side=-1f;side<=1f;side+=2f)
             {
                 string half=side<0?"Left":"Right";

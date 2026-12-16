@@ -58,6 +58,26 @@ namespace Ninefold.Presentation
             return texture;
         }
 
+        internal static Texture2D CreateAshboundAlbedo(AshboundSurfacePlan.Grain grain)
+        {
+            const int size=128;
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,false)
+            {
+                name="Ashbound albedo grain / "+grain,
+                filterMode=FilterMode.Trilinear, wrapMode=TextureWrapMode.Repeat
+            };
+            var pixels=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                byte tone=(byte)Mathf.RoundToInt(
+                    AshboundSurfacePlan.Tone(grain,x/(float)size,y/(float)size)*255f);
+                pixels[y*size+x]=new Color32(tone,tone,tone,255);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(true,true);
+            return texture;
+        }
+
         /// <summary>
         /// Small, repeatable tangent-space normal detail for the EXISTING
         /// Ashbound surfaces. Skin, mantle and salvaged equipment should not
@@ -68,7 +88,7 @@ namespace Ninefold.Presentation
         /// </summary>
         internal static Texture2D CreateAshboundDetailNormal(int variant)
         {
-            if(variant<0||variant>2)
+            if(variant<0||variant>3)
                 throw new ArgumentOutOfRangeException(nameof(variant));
             const int size=128;
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
@@ -87,6 +107,9 @@ namespace Ninefold.Presentation
                 if(variant==1) // Existing sensory mantle: aligned living fibers.
                     return .55f+.032f*Mathf.Sin(u*5f+v*12f+
                         .5f*Mathf.Sin(u*3f))+.009f*Mathf.Sin(v*31f-u*7f);
+                if(variant==3) // Woven fieldcloth, not a copy of brushed metal.
+                    return .55f+.025f*Mathf.Sin(u*17f)*Mathf.Sin(v*21f)
+                        +.017f*Mathf.Cos(v*8f+u*3f);
                 // Salvaged hardware: angular brushed abrasion; no iconography.
                 return .55f+.040f*Mathf.Sin(u*23f+v*4f)+
                     .015f*Mathf.Sin(v*19f-u*11f);

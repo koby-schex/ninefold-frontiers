@@ -200,13 +200,13 @@ namespace Ninefold.Core.Content
         private static float Forager(float x,float y,float z)
         {
             float d=Ellipsoid(x,y,z,0,-.15f,-.02f,.165f,.175f,.132f);
-            d=Union(d,Ellipsoid(x,y,z,0,.05f,-.035f,.194f,.29f,.148f),.081f);
+            d=Union(d,Ellipsoid(x,y,z,0,.038f,-.042f,.184f,.278f,.135f),.081f);
             d=Union(d,Ellipsoid(x,y,z,0,.285f,-.035f,.223f,.17f,.135f),.065f);
             d=Union(d,Ellipsoid(x,y,z,0,.465f,.008f,.086f,.14f,.084f),.056f);
             // Elongated, tapered temple-face; avoid a generic spherical head.
-            d=Union(d,Ellipsoid(x,y,z,0,.671f,.043f,.108f,.18f,.114f),.041f);
-            d=Union(d,Ellipsoid(x,y,z,0,.505f,.083f,.075f,.077f,.080f),.035f);
-            d=Union(d,Ellipsoid(x,y,z,0,.785f,.008f,.101f,.073f,.088f),.035f);
+            d=Union(d,Ellipsoid(x,y,z,0,.669f,.036f,.109f,.167f,.118f),.041f);
+            d=Union(d,Ellipsoid(x,y,z,0,.527f,.065f,.073f,.074f,.076f),.035f);
+            d=Union(d,Ellipsoid(x,y,z,0,.761f,-.032f,.097f,.087f,.112f),.035f);
             for(int sign=-1;sign<=1;sign+=2)
             {
                 float a=sign;
@@ -222,8 +222,10 @@ namespace Ninefold.Core.Content
                     a*.154f,-.51f,.015f,.088f,.073f),.046f);
                 d=Union(d,Capsule(x,y,z,a*.154f,-.51f,.015f,
                     a*.16f,-.69f,.065f,.078f,.055f),.042f);
-                d=Union(d,Ellipsoid(x,y,z,a*.163f,-.72f,.137f,
-                    .085f,.058f,.133f),.032f);
+                // Ankle and planted soles retain their height and center
+                // spacing, but do not balloon into long round boot toes.
+                d=Union(d,Ellipsoid(x,y,z,a*.163f,-.72f,.126f,
+                    .082f,.058f,.115f),.030f);
             }
             // Subtle bilateral anatomical carving instead of primitive bulges.
             float ax=Math.Abs(x);
