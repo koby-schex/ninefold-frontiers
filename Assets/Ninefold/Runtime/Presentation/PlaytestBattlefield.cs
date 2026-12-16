@@ -79,6 +79,8 @@ namespace Ninefold.Presentation
             "terrain art 03 | " + drawnSceneStudy + " | batched terrain meshes: " + scenery.MeshCount +
             " | visible: " + world.activeInHierarchy;
         private string drawnAttempt;
+        private bool worldFiveStage;
+        private readonly Material strikerContact, wreckerContact;
         private bool playableBondScope;
         private string rescueSubjectId;
         private readonly GameObject destination, selection, inspection, impact, statusPulse;
@@ -218,6 +220,18 @@ namespace Ninefold.Presentation
             WorldFiveMaterialFinish210.Organic(avarinGear,true,false,false,false);
             WorldFiveMaterialFinish210.Organic(avarinWake,true,false,false,false);
             WorldFiveMaterialFinish210.Organic(avarinShadow,false,false,true,false);
+            // Two battle-owned finishes on existing contact pieces. Same
+            // palette, textures and rig; neither material is made per unit.
+            Material ContactFinish(Material original,string name,float smoothness,float normal)
+            {
+                var material=new Material(original){name=name};
+                materials.Add(material);
+                if(material.HasProperty("_Smoothness"))material.SetFloat("_Smoothness",smoothness);
+                if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",normal);
+                return material;
+            }
+            strikerContact=ContactFinish(avarinWake,"Striker contact edge",.48f,.23f);
+            wreckerContact=ContactFinish(avarinGear,"Wrecker contact face",.22f,.40f);
             active = Make(new Color(.94f, .85f, .52f)); floor = Make(new Color(.075f, .12f, .17f));
             grid = Make(new Color(.16f, .23f, .29f)); gold = Make(new Color(.9f, .65f, .25f));
             cover = Make(new Color(.26f, .35f, .42f)); trim = Make(new Color(.42f, .52f, .57f));
@@ -599,15 +613,13 @@ namespace Ninefold.Presentation
             drawnSceneStudy=scene.Mood+" · "+scene.Seed.ToString("X8");
             camera.backgroundColor=new Color(scene.Sky.X,scene.Sky.Y,scene.Sky.Z);
             var fill=new Color(scene.Fill.X,scene.Fill.Y,scene.Fill.Z);
-            battlefieldKey.color=Color.Lerp(fill,Color.white,.17f);
-            // Terrain moods now produce distinct but playable key/fill.
-            // Enemy and objective colors remain unchanged for legibility.
-            battlefieldKey.intensity=scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?1.34f:
-                scene.Mood==BattlefieldArtPlan.Mood.MineralBasin?1.09f:
-                scene.Mood==BattlefieldArtPlan.Mood.Neutral?1.23f:1.19f;
-            battlefieldKey.transform.localRotation=Quaternion.Euler(
-                scene.Mood==BattlefieldArtPlan.Mood.MineralBasin?61f:49f,
-                scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?-26f:-43f,0f);
+            var stage=WorldFiveBattleReadability.ForMood(scene.Mood);
+            worldFiveStage=scene.Mood!=BattlefieldArtPlan.Mood.Neutral;
+            // Keep the authored tint, but hold contrast and light direction
+            // within a shared range across authored and generated encounters.
+            battlefieldKey.color=Color.Lerp(fill,Color.white,stage.NeutralMix);
+            battlefieldKey.intensity=stage.Key;
+            battlefieldKey.transform.localRotation=Quaternion.Euler(stage.Pitch,stage.Yaw,0f);
             foreach (var label in objectiveLabels.Values) label.RemoveFromHierarchy();
             objectiveLabels.Clear(); objectivePositions.Clear(); objectiveVisuals.Clear();
             // Decorative meshes are owned by the active environment;
@@ -776,7 +788,8 @@ namespace Ninefold.Presentation
         {
             WorldFiveBattleOrganics.Ashbound(root,type,
                 type==0?foragerSkin:avarinSkin,avarinMantle,
-                type==0?foragerFabric:avarinFabric,avarinGear,avarinWake,avarinShadow,organicMeshes);
+                type==0?foragerFabric:avarinFabric,avarinGear,avarinWake,avarinShadow,organicMeshes,
+                strikerContact,wreckerContact);
         }
 
         private void PoseAshbound(Token token,float phase,bool moving,bool attacking,
@@ -809,6 +822,9 @@ namespace Ninefold.Presentation
             float instrumentWindup=performance.Brace*.22f;
             float instrumentRelease=performance.Strike*.25f;
             float instrumentRecover=performance.Recovery*.18f;
+            var signature=WorldFiveBattleReadability.ForRole(token.AshboundKind);
+            float signatureSettle=attacking?WorldFiveBattleReadability.Settle(signature,phase):0f;
+            float contactSettle=signatureSettle*(wrecker?4.4f:2.1f);
             if(token.OrganicCore!=null)
             {
                 var core=token.OrganicCore;
@@ -839,7 +855,7 @@ namespace Ninefold.Presentation
                         gait*14f-lunge*(wrecker?20f:castigator?29f:
                             seer?24f:witness?11f:37f)-
                         brace*(wrecker?10f:castigator?17f:seer?11f:8f)-
-                        instrumentRelease*(castigator?10f:wrecker?5f:7f),
+                        instrumentRelease*(castigator?10f:wrecker?5f:7f)+contactSettle,
                         (castigator?-9f:seer?-7f:-3.5f)*lunge,-2.5f*gait);
                 if(token.OrganicLegLeft!=null)
                     token.OrganicLegLeft.localRotation=Quaternion.Euler(gait*21f,0,0);
@@ -1620,10 +1636,23 @@ namespace Ninefold.Presentation
                         abilityEcho.SetPosition(i,point+Vector3.right*(shimmer+.075f)-
                             Vector3.up*(.10f*Mathf.Sin(f*Mathf.PI)));
                     }
-                    abilityArc.startWidth=.055f+.075f*Mathf.Sin(activeWave*Mathf.PI);
-                    abilityEcho.startWidth=.024f+.026f*Mathf.Sin(activeWave*Mathf.PI);
-                    impact.SetActive(true); impact.transform.position=target.Body.transform.position;
-                    impact.transform.localScale=Vector3.one*(.15f+Mathf.Sin(strike*Mathf.PI)*.6f);
+                    // Role reads come from confirmed damage, not an attempted
+                    // action or a new lore/gameplay effect. Reuse the same pool.
+                    var signature=worldFiveStage && damageImpact
+                        ? WorldFiveBattleReadability.ForRole(source.AshboundKind)
+                        : WorldFiveBattleReadability.Signature.None;
+                    bool signatureContact=signature!=WorldFiveBattleReadability.Signature.None;
+                    float flash=signatureContact
+                        ? WorldFiveBattleReadability.Contact(signature,strike):impactEnvelope;
+                    float ribbonWeight=signatureContact?.72f:1f;
+                    abilityArc.startWidth=(.055f+.075f*Mathf.Sin(activeWave*Mathf.PI))*ribbonWeight;
+                    abilityArc.endWidth=.024f*ribbonWeight;
+                    abilityEcho.startWidth=(.024f+.026f*Mathf.Sin(activeWave*Mathf.PI))*ribbonWeight;
+                    abilityEcho.endWidth=.008f*ribbonWeight;
+                    bool contactVisible=!signatureContact || flash>.001f;
+                    impact.SetActive(contactVisible);
+                    impact.transform.position=target.Body.transform.position;
+                    impact.transform.localScale=Vector3.one*(.15f+flash*(signatureContact?.38f:.60f));
                     // Read the authoritative effect, never guess based on a unit name
                     // or author new damage/status outcomes in the renderer.
                     impactRenderer.sharedMaterial = healing ? friendly :
@@ -1634,10 +1663,10 @@ namespace Ninefold.Presentation
                         hasStatus && pulse.AbilityEffect.Health == null ? markings : gold;
                     // One reused, shadowless light brightens the existing models
                     // according to a real action event, with no scene allocation.
-                    impactLight.enabled = true;
+                    impactLight.enabled = contactVisible;
                     impactLight.color = burstMaterial.color;
                     impactLight.transform.position = target.Body.transform.position + Vector3.up*.35f;
-                    impactLight.intensity = 1.7f*impactEnvelope;
+                    impactLight.intensity = (signatureContact?1.08f:1.70f)*flash;
                     impactBurst.SetActive(!healing);
                     impactBurst.transform.position = target.Body.transform.position;
                     abilityRing.SetActive(healing);
@@ -1665,14 +1694,19 @@ namespace Ninefold.Presentation
                     // animate eight invisible shard renderers on every frame.
                     if (!healing)
                     {
-                        float bloom = Mathf.Sin(strike*Mathf.PI);
+                        float bloom = flash;
+                        int countVisible=signatureContact?4:impactShards.Length;
                         for(int i=0;i<impactShards.Length;i++)
                         {
-                            float angle = i*Mathf.PI*2f/impactShards.Length;
+                            var shard=impactShards[i];
+                            bool visible=i<countVisible && (!signatureContact || bloom>.001f);
+                            if(shard.gameObject.activeSelf!=visible)shard.gameObject.SetActive(visible);
+                            if(!visible)continue;
+                            float angle = i*Mathf.PI*2f/countVisible;
                             var direction = new Vector3(Mathf.Cos(angle),.12f,
                                 Mathf.Sin(angle)).normalized;
-                            var shard=impactShards[i];
-                            shard.localPosition = direction*(.18f+.6f*strike);
+                            float spread=signature==WorldFiveBattleReadability.Signature.Wrecker?.41f:.60f;
+                            shard.localPosition = direction*(.18f+spread*strike);
                             shard.localRotation = Quaternion.LookRotation(direction);
                             shard.localScale = new Vector3(.045f,.05f,.14f+.38f*bloom);
                             impactShardRenderers[i].sharedMaterial = burstMaterial;

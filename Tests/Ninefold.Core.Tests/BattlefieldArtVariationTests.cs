@@ -17,6 +17,70 @@ internal static partial class Program
         yield return ("Fresh generated map persists through the actual mission flow checkpoint and reopen",BattlefieldSavedVariation);
         yield return ("All fourteen story terrains and varied quick arenas have complete flat floor, exact cover and safe exterior relief",BattlefieldArtMeshGeometry);
         yield return ("Art moods, deterministic seeds and terrain mesh resource budgets remain distinct and bounded",BattlefieldArtMoodSeeds);
+        yield return ("World Five camera staging stays bounded across all authored mood variants",CameraStageProfiles);
+        yield return ("Only the approved pair of existing signature pieces receives contact finishes",CameraSignatureMapping);
+        yield return ("Signature contact is bounded, distinct, and never anticipates the committed hit",CameraContactTiming);
+    }
+    private static void CameraStageProfiles()
+    {
+        var neutral=WorldFiveBattleReadability.ForMood(A.Mood.Neutral);
+        Equal(.17f,neutral.NeutralMix); Equal(1.23f,neutral.Key);
+        Equal(49f,neutral.Pitch); Equal(-43f,neutral.Yaw);
+        Equal(1f,neutral.ThreadWeight); Equal(1f,neutral.ShelfWeight);
+        var stages=new HashSet<(float,float,float,float,float,float)>();
+        foreach(A.Mood mood in Enum.GetValues(typeof(A.Mood)))
+        {
+            if(mood==A.Mood.Neutral)continue;
+            var s=WorldFiveBattleReadability.ForMood(mood);
+            if(s.NeutralMix<.28f || s.NeutralMix>.40f || s.Key<1.15f || s.Key>1.30f ||
+                s.Pitch<44f || s.Pitch>56f || s.Yaw<-44f || s.Yaw>-33f ||
+                s.ThreadWeight<.60f || s.ThreadWeight>.75f || s.ShelfWeight<.78f || s.ShelfWeight>.89f)
+                throw new Exception("Staging exceeded the World Five continuity bounds: "+mood);
+            stages.Add((s.NeutralMix,s.Key,s.Pitch,s.Yaw,s.ThreadWeight,s.ShelfWeight));
+        }
+        Equal(5,stages.Count);
+    }
+    private static void CameraSignatureMapping()
+    {
+        var marked=new List<string>();
+        var none=WorldFiveBattleReadability.Signature.None;
+        Equal(none,WorldFiveBattleReadability.ForRole(-1));
+        Equal(none,WorldFiveBattleReadability.ForWearable(1,null));
+        for(int role=0;role<6;role++)
+        foreach(var piece in AshboundWearablePlan.Build(role))
+        {
+            var finish=WorldFiveBattleReadability.ForWearable(role,piece.Name);
+            if(finish!=none)marked.Add(role+":"+piece.Name);
+        }
+        Equal(2,marked.Count);
+        Equal("1:Striker blunt contact ridge",marked[0]);
+        Equal("3:Wrecker right anchor contact-pad",marked[1]);
+        Equal(none,WorldFiveBattleReadability.ForWearable(3,"Striker blunt contact ridge"));
+    }
+    private static void CameraContactTiming()
+    {
+        var striker=WorldFiveBattleReadability.Signature.Striker;
+        var wrecker=WorldFiveBattleReadability.Signature.Wrecker;
+        foreach(var signature in new[]{striker,wrecker})
+        {
+            Equal(0f,WorldFiveBattleReadability.Settle(signature,.55f));
+            Equal(0f,WorldFiveBattleReadability.Settle(signature,1f));
+            Equal(0f,WorldFiveBattleReadability.Contact(signature,0f));
+            Equal(0f,WorldFiveBattleReadability.Contact(signature,1f));
+            Equal(0f,WorldFiveBattleReadability.Contact(signature,float.NaN));
+            for(int i=0;i<=1000;i++)
+            {
+                float t=i/1000f;
+                float settle=WorldFiveBattleReadability.Settle(signature,t);
+                float contact=WorldFiveBattleReadability.Contact(signature,t);
+                if(settle<0f||settle>1f||contact<0f||contact>1f || (t<=.55f&&settle!=0f))
+                    throw new Exception("Invalid signature presentation envelope.");
+            }
+        }
+        Equal(0f,WorldFiveBattleReadability.Settle(striker,.91f));
+        Equal(0f,WorldFiveBattleReadability.Contact(striker,.64f));
+        Equal(true,WorldFiveBattleReadability.Settle(wrecker,.91f)>.25f);
+        Equal(true,WorldFiveBattleReadability.Contact(wrecker,.64f)>.25f);
     }
     private static string TerrainMapSignature(BattlefieldMap map)
         =>String.Join("|",map.Obstacles.Select(o=>o.Bounds.Min.X+","+o.Bounds.Min.Z+","+o.Bounds.Max.X+","+o.Bounds.Max.Z));

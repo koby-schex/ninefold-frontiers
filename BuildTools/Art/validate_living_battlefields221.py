@@ -13,6 +13,7 @@ kit=src("Assets/Ninefold/Runtime/Presentation/WorldFiveSceneryKit.cs")
 field=src("Assets/Ninefold/Runtime/Presentation/PlaytestBattlefield.cs")
 terrain=src("Assets/Ninefold/Runtime/Presentation/BattlefieldScenery.cs")
 plan=src("Assets/Ninefold/Runtime/Core/Content/BattlefieldArtPlan.cs")
+staging=src("Assets/Ninefold/Runtime/Core/Content/WorldFiveBattleReadability.cs")
 def require(ok,msg):
     if not ok:raise AssertionError(msg)
 
@@ -47,8 +48,11 @@ require("palette[(int)Plan.Surface.Threads].color=Color.Lerp(" in terrain and
         "palette[(int)Plan.Surface.SlowEdge].color=Color.Lerp(" in terrain and
         "palette[(int)Plan.Surface.OuterRidge].color=Color.Lerp(" in terrain,
         "Mineral highlights must animate in independently timed channels")
-require("scene.Mood==BattlefieldArtPlan.Mood.DeepFracture?1.34f:" in field and
-        "scene.Mood==BattlefieldArtPlan.Mood.MineralBasin?1.09f:" in field,
+require("WorldFiveBattleReadability.ForMood(scene.Mood)" in field and
+        "battlefieldKey.intensity=stage.Key;" in field and
+        "A.Mood.DeepFracture => new Stage(.38f,1.28f" in staging and
+        "A.Mood.MineralBasin => new Stage(.31f,1.16f" in staging and
+        "RenderSettings." not in field,
         "Lighting must vary by scene mood without global render setting changes")
 require("BattlefieldArtPlan.Build(map,missionId,environmentKey,attempt,proceduralCover)" in field and
         "new Plane(Vector3.up, Vector3.zero).Raycast" in field and
