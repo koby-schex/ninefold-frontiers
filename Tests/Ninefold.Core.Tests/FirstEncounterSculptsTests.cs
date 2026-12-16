@@ -30,6 +30,10 @@ internal static partial class Program
             RosterHeavyEquipment241);
         yield return ("All six Avarin body shapes and five new tailored fieldcloth profiles keep actual source fit",
             RosterBodyAndCloth);
+        yield return ("All Ashbound retain rooted, bilateral swept sensory crescents on the head rig",
+            AshboundMantleSweep);
+        yield return ("Ashbound material families use restrained tints and distinct seamless surface grain",
+            AshboundSurfaceFamilies);
         yield return ("Five Ashbound distal joint motion profiles use bounded differential gait, attack, recoil and defeat",
             RosterMotion);
         yield return ("Six Ashbound quiet poses have unique bounded behavior and exact neutral rest",
@@ -410,6 +414,69 @@ internal static partial class Program
         Equal(8,AshboundWearablePlan.JointFor("Wrecker leg load-brace Left",3));
         Equal(6,AshboundWearablePlan.JointFor("Seer left forearm brace",4));
         Equal(6,AshboundWearablePlan.JointFor("Witness left arm signal support",5));
+    }
+
+    private static void AshboundMantleSweep()
+    {
+        for(int role=0;role<6;role++)
+        {
+            var kind=S.Ashbound(role);
+            var parts=AshboundWearablePlan.Build(role);
+            foreach(var part in parts.Where(p=>p.Name.StartsWith("Living crescent ",StringComparison.Ordinal)))
+            {
+                var root=part.Centers[0]+part.Position;
+                var tip=part.Centers.Last()+part.Position;
+                var mesh=AshboundWearablePlan.Geometry(part);
+                var attached=mesh.Vertices[mesh.Vertices.Count-2];
+                var end=mesh.Vertices.Last();
+                Equal(1,AshboundWearablePlan.JointFor(part.Name,role));
+                if(Math.Abs(attached[0]-root.X)>.001f ||
+                    S.Field(kind,attached[0],attached[1],attached[2])>.048f ||
+                    root.Z>=attached[2] || Math.Abs(end[0])>=Math.Abs(tip.X)-.07f ||
+                    end[2]>=tip.Z-.12f || Math.Sign(end[0])!=Math.Sign(root.X))
+                    throw new Exception("Detached or non-swept Avarin mantle: "+kind);
+            }
+            foreach(var part in parts.Where(p=>p.Name.StartsWith("Mantle filament ",StringComparison.Ordinal)))
+            {
+                var at=part.Centers.Last()+part.Position;
+                var swept=AshboundWearablePlan.LivingMantlePoint(part.Name,at);
+                Equal(1,AshboundWearablePlan.JointFor(part.Name,role));
+                if(swept.Z>=at.Z-.12f)
+                    throw new Exception("Mantle filament did not follow the parent profile.");
+            }
+            var tool=parts.First(p=>p.Role==AshboundWearablePlan.SurfaceRole.Gear);
+            Equal(tool.Position,AshboundWearablePlan.LivingMantlePoint(tool.Name,tool.Position));
+        }
+    }
+
+    private static void AshboundSurfaceFamilies()
+    {
+        var tints=new HashSet<System.Numerics.Vector3>();
+        foreach(AshboundWearablePlan.SurfaceRole role in Enum.GetValues(typeof(AshboundWearablePlan.SurfaceRole)))
+        {
+            var tint=AshboundSurfacePlan.Tint(role);
+            if(!tints.Add(tint)||new[]{tint.X,tint.Y,tint.Z}.Any(c=>!float.IsFinite(c)||c<.10f||c>.60f))
+                throw new Exception("Duplicate or oversized Ashbound tint.");
+        }
+        Equal(6,tints.Count);
+        var patterns=new HashSet<string>(StringComparer.Ordinal);
+        foreach(AshboundSurfacePlan.Grain grain in Enum.GetValues(typeof(AshboundSurfacePlan.Grain)))
+        {
+            var tones=new List<float>();
+            foreach(var u in new[]{.071f,.18f,.37f,.54f,.81f})
+            foreach(var v in new[]{.053f,.14f,.28f,.69f,.86f})
+            {
+                float tone=AshboundSurfacePlan.Tone(grain,u,v);
+                if(!float.IsFinite(tone) || tone<.76f || tone>.99f ||
+                    Math.Abs(tone-AshboundSurfacePlan.Tone(grain,u+1f,v))>.0001f ||
+                    Math.Abs(tone-AshboundSurfacePlan.Tone(grain,u,v+1f))>.0001f)
+                    throw new Exception("Nonperiodic or out-of-range tone: "+grain);
+                tones.Add(tone);
+            }
+            if(tones.Max()-tones.Min()<.02f)throw new Exception("Flat grain: "+grain);
+            patterns.Add(string.Join("|",tones));
+        }
+        Equal(4,patterns.Count);
     }
 
     private static void RosterBodyAndCloth()

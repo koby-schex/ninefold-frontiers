@@ -10,27 +10,27 @@ def check(ok,reason):
     if not ok: raise AssertionError(reason)
 
 check("internal static Texture2D CreateAshboundDetailNormal(int variant)" in kit and
-      "if(variant<0||variant>2)" in kit and
+      "if(variant<0||variant>3)" in kit and
       "const int size=128;" in kit and
       "TextureFormat.RGBA32,true,true" in kit and
       "texture.Apply(true,true);" in kit,
       "Ashbound normals must be tiny, deterministic and free CPU copies")
 check("if(variant==0)" in kit and
-      "if(variant==1)" in kit and
+      "if(variant==1)" in kit and "if(variant==3)" in kit and
       "return .55f+.040f*Mathf.Sin(u*23f+v*4f)" in kit and
       "2f*Mathf.PI*x/size" in kit and
       "2f*Mathf.PI*y/size" in kit and
       "new Color32(255,Encode(normal.y),255,Encode(normal.x))" in kit,
       "Skin, mantle and salvaged gear require unique tile-periodic tangent normals")
-for v in range(3):
+for v in range(4):
     check(f"WorldFiveBattleOrganics.CreateAshboundDetailNormal({v})" in battle,
           f"Missing pooled normal map {v}")
 for binding in (
     "SurfaceNormal(avarinSkin,avarinDetail,.24f,.32f);",
     "SurfaceNormal(foragerSkin,avarinDetail,.24f,.32f);",
     "SurfaceNormal(avarinMantle,mantleDetail,.22f,.27f);",
-    "SurfaceNormal(avarinFabric,salvageDetail,.13f,.23f);",
-    "SurfaceNormal(foragerFabric,salvageDetail,.13f,.23f);",
+    "SurfaceNormal(avarinFabric,clothDetail,.13f,.23f);",
+    "SurfaceNormal(foragerFabric,clothDetail,.13f,.23f);",
     "SurfaceNormal(avarinGear,salvageDetail,.30f,.28f);",
     "SurfaceNormal(avarinWake,salvageDetail,.33f,.22f);",
 ):
@@ -38,6 +38,7 @@ for binding in (
 check("organicTextures.Add(avarinDetail);" in battle and
       "organicTextures.Add(mantleDetail);" in battle and
       "organicTextures.Add(salvageDetail);" in battle and
+      "organicTextures.Add(clothDetail);" in battle and
       "foreach(var organicTexture in organicTextures) Object.Destroy(organicTexture);" in battle,
       "All additional textures must be owned and disposed by the battle")
 check("WorldFiveMaterialFinish210.Organic(m,false,false,false,false);" in battle and
