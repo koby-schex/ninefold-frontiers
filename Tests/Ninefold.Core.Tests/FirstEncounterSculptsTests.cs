@@ -30,6 +30,10 @@ internal static partial class Program
             RosterHeavyEquipment241);
         yield return ("All six Avarin body shapes and five new tailored fieldcloth profiles keep actual source fit",
             RosterBodyAndCloth);
+        yield return ("Each Ashbound role has two sharply modeled gear surfaces with exactly fixed original caps",
+            AshboundModeledConstruction);
+        yield return ("Turned hems, temple planes, and color tiles are finite and bounded",
+            AshboundDeepSurfaceBounds);
         yield return ("All Ashbound retain rooted, bilateral swept sensory crescents on the head rig",
             AshboundMantleSweep);
         yield return ("Ashbound material families use restrained tints and distinct seamless surface grain",
@@ -245,7 +249,7 @@ internal static partial class Program
                 throw new Exception("Heavy equipment silhouette refinement missing: "+name);
             offsets.Add(center.X.ToString("R")+":"+center.Z.ToString("R"));
             var mesh=AshboundWearablePlan.Geometry(piece);
-            if(mesh.Vertices.Count!=rings*piece.Sides+2||mesh.TriangleCount<60)
+            if(mesh.Vertices.Count!=AshboundWearablePlan.DetailedRingCount(piece)*piece.Sides+2||mesh.TriangleCount<60)
                 throw new Exception("Changed source equipment mesh topology: "+name);
             int joint=AshboundWearablePlan.JointFor(name,role);
             if(joint<0||joint>=S.BoneCount(kind))
@@ -297,7 +301,7 @@ internal static partial class Program
             // Existing topology check below independently verifies every
             // rebuilt piece's watertight triangles and unit normals.
             var mesh=AshboundWearablePlan.Geometry(piece);
-            if(mesh.Vertices.Count!=rings*piece.Sides+2 ||
+            if(mesh.Vertices.Count!=AshboundWearablePlan.DetailedRingCount(piece)*piece.Sides+2 ||
                 mesh.TriangleCount<60)
                 throw new Exception("Signature rebuild changed topology: "+piece.Name);
             if(AshboundWearablePlan.JointFor(piece.Name,role)<0)
@@ -332,7 +336,7 @@ internal static partial class Program
                 throw new Exception("Gear facet outside safe dimensional budget "+part.Name);
             response.Add(mid.ToString("R"));
             var mesh=AshboundWearablePlan.Geometry(part);
-            if(mesh.TriangleCount<60||mesh.Vertices.Count!=rings*part.Sides+2)
+            if(mesh.TriangleCount<60||mesh.Vertices.Count!=AshboundWearablePlan.DetailedRingCount(part)*part.Sides+2)
                 throw new Exception("Existing gear triangulation changed "+part.Name);
             for(int ring=0;ring<rings;ring++)
             for(int sector=0;sector<part.Sides;sector++)
@@ -477,6 +481,93 @@ internal static partial class Program
             patterns.Add(string.Join("|",tones));
         }
         Equal(4,patterns.Count);
+    }
+
+    private static void AshboundModeledConstruction()
+    {
+        var profiles=new HashSet<AshboundDetailSculpt.Profile>();
+        for(int role=0;role<6;role++)
+        {
+            var pieces=AshboundWearablePlan.Build(role);
+            var details=pieces.Where(x=>AshboundDetailSculpt.ForPiece(x.Name)
+                !=AshboundDetailSculpt.Profile.None).ToArray();
+            Equal(2,details.Length);
+            var profile=AshboundDetailSculpt.ForPiece(details[0].Name);
+            Equal(profile,AshboundDetailSculpt.ForPiece(details[1].Name));
+            Equal(true,profiles.Add(profile));
+            int extraTriangles=0;
+            foreach(var piece in details)
+            {
+                var old=AshboundWearablePlan.UndetailedGeometry(piece);
+                var mesh=AshboundWearablePlan.Geometry(piece);
+                int originalRings=(piece.Centers.Length-1)*2+1;
+                int rings=AshboundWearablePlan.DetailedRingCount(piece);
+                Equal(2*(originalRings-1)+1,rings);
+                extraTriangles+=mesh.TriangleCount-old.TriangleCount;
+                for(int j=0;j<piece.Sides;j++)
+                {
+                    Equal(true,old.Vertices[j].SequenceEqual(mesh.Vertices[j]));
+                    Equal(true,old.Vertices[(originalRings-1)*piece.Sides+j]
+                        .SequenceEqual(mesh.Vertices[(rings-1)*piece.Sides+j]));
+                }
+                Equal(true,old.Vertices[^1].SequenceEqual(mesh.Vertices[^1]));
+                Equal(true,old.Vertices[^2].SequenceEqual(mesh.Vertices[^2]));
+                for(int axis=0;axis<3;axis++)
+                {
+                    float under=old.Vertices.Min(v=>v[axis])-mesh.Vertices.Min(v=>v[axis]);
+                    float over=mesh.Vertices.Max(v=>v[axis])-old.Vertices.Max(v=>v[axis]);
+                    if(under>.060f||over>.060f)
+                        throw new Exception("Detailed hardware left the original fitting envelope: "+piece.Name+" "+under+" "+over);
+                }
+                if(!mesh.Vertices.Where((_,n)=>n<rings*piece.Sides &&
+                    n/piece.Sides%2==0).Zip(old.Vertices,
+                    (now,oldVertex)=>now.Zip(oldVertex,(a,b)=>Math.Abs(a-b)).Sum()).Any(d=>d>.004f))
+                    throw new Exception("No measurable modeled detail on "+piece.Name);
+            }
+            if(extraTriangles<260 || extraTriangles>1100)
+                throw new Exception("Changed the per-actor model budget: "+role+" "+extraTriangles);
+        }
+        Equal(6,profiles.Count);
+    }
+
+    private static void AshboundDeepSurfaceBounds()
+    {
+        float bevelMin=1f,bevelMax=1f;
+        foreach(AshboundDetailSculpt.Profile profile in Enum.GetValues(typeof(AshboundDetailSculpt.Profile)))
+        for(int i=0;i<=50;i++)
+        for(int j=0;j<48;j++)
+        {
+            float u=i/50f,angle=j/48f*2f*MathF.PI;
+            float scale=AshboundDetailSculpt.EquipmentRadius(profile,u,angle);
+            if(!float.IsFinite(scale)||scale<.86f||scale>1.035f ||
+                ((i==0||i==50)&&scale!=1f))
+                throw new Exception("Unsafe bevel profile: "+profile+" "+scale);
+            bevelMin=Math.Min(bevelMin,scale);
+            bevelMax=Math.Max(bevelMax,scale);
+        }
+        if(bevelMin>=.92f||bevelMax<=1.02f)
+            throw new Exception("Missing real recessed faces or bevel planes.");
+        for(int role=0;role<6;role++)
+        {
+            float edge=AshboundDetailSculpt.TurnedHem(role,1,.105f,.50f);
+            float flat=AshboundDetailSculpt.TurnedHem(role,1,.50f,.50f);
+            float hem=AshboundDetailSculpt.TurnedHem(role,1,.50f,.87f);
+            if(edge<=flat||hem<=flat||hem>.035f)
+                throw new Exception("Missing or inflated constructed cloth: "+role);
+        }
+        float socket=AshboundDetailSculpt.TempleRelief(.104f,.690f,.157f);
+        float cheek=AshboundDetailSculpt.TempleRelief(.087f,.616f,.157f);
+        if(socket<=0f || cheek>=0f || AshboundDetailSculpt.TempleRelief(.104f,.690f,-.041f)!=0f)
+            throw new Exception("Missing front-facing temple planes.");
+        foreach(AshboundSurfacePlan.Grain grain in Enum.GetValues(typeof(AshboundSurfacePlan.Grain)))
+            for(int k=0;k<4;k++)
+            {
+                int x=13+21*k,y=8+29*k;
+                float u=x/(float)AshboundSurfacePlan.TileSize;
+                float v=y/(float)AshboundSurfacePlan.TileSize;
+                Equal((byte)MathF.Round(AshboundSurfacePlan.Tone(grain,u,v)*255f),
+                    AshboundSurfacePlan.EncodedTone(grain,x,y));
+            }
     }
 
     private static void RosterBodyAndCloth()

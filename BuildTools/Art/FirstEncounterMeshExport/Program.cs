@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using S=Ninefold.Core.Content.FirstEncounterSculpts;
+using Finish=Ninefold.Core.Content.AshboundSurfacePlan;
 
 internal static class Program
 {
@@ -31,6 +32,7 @@ internal static class Program
         string roster=Path.Combine(args[0],"FullAshboundRoster");
         Directory.CreateDirectory(roster);
         for(int k=0;k<6;k++)WriteComplete(roster,k);
+        WriteAshboundTiles(roster);
         return 0;
     }
 
@@ -92,6 +94,22 @@ internal static class Program
                 .Append(F(tint.Z)).Append('\n');
         }
         File.WriteAllText(Path.Combine(directory,"AshboundRuntime.mtl"),mtl.ToString());
+    }
+
+    private static void WriteAshboundTiles(string roster)
+    {
+        const int size=Finish.TileSize;
+        byte[] header=Encoding.ASCII.GetBytes($"P5\n{size} {size}\n255\n");
+        foreach(Finish.Grain grain in Enum.GetValues(typeof(Finish.Grain)))
+        {
+            var pixels=new byte[size*size];
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+                pixels[y*size+x]=Finish.EncodedTone(grain,x,y);
+            using var output=File.Create(Path.Combine(roster,"Ashbound-"+grain+"-Albedo.pgm"));
+            output.Write(header,0,header.Length);
+            output.Write(pixels,0,pixels.Length);
+        }
     }
 
     private static void WriteMesh(string path,string label,S.Surface m)

@@ -21,7 +21,7 @@ assert 'AshboundSurfacePlan.Tint(role)' in battle and 'AshboundSurfacePlan.Tint(
 assert 'palette_from_mtl(path.parent / "AshboundRuntime.mtl")' in review
 for grain in ("Hide", "Mantle", "Cloth", "Salvage"):
     assert f"CreateAshboundAlbedo(AshboundSurfacePlan.Grain.{grain})" in battle
-assert 'AshboundSurfacePlan.Tone(grain,x/(float)size,y/(float)size)' in organics
+assert 'AshboundSurfacePlan.EncodedTone(grain,x,y)' in organics and 'Finish.EncodedTone(grain,x,y)' in export
 assert 'organicTextures.Add(clothTexture);' in battle and 'organicTextures.Add(clothDetail);' in battle
 assert 'foragerFabric.mainTexture=clothTexture;' in battle and 'avarinFabric.mainTexture=clothTexture;' in battle
 assert 'foreach(var organicTexture in organicTextures) Object.Destroy(organicTexture);' in battle

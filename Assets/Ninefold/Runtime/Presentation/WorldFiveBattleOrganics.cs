@@ -60,7 +60,7 @@ namespace Ninefold.Presentation
 
         internal static Texture2D CreateAshboundAlbedo(AshboundSurfacePlan.Grain grain)
         {
-            const int size=128;
+            const int size=AshboundSurfacePlan.TileSize;
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,false)
             {
                 name="Ashbound albedo grain / "+grain,
@@ -69,8 +69,7 @@ namespace Ninefold.Presentation
             var pixels=new Color32[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
-                byte tone=(byte)Mathf.RoundToInt(
-                    AshboundSurfacePlan.Tone(grain,x/(float)size,y/(float)size)*255f);
+                byte tone=AshboundSurfacePlan.EncodedTone(grain,x,y);
                 pixels[y*size+x]=new Color32(tone,tone,tone,255);
             }
             texture.SetPixels32(pixels);

@@ -19,7 +19,8 @@ def require(ok,message):
 require("float bodyPlane=trunk*along" in source and
         "float shoulder=(float)Math.Cos(x*(s?7.2f:4.9f));" in source,
         "Both wildlife species must use existing connected SDF body planes")
-require("return d+temple+waist+sternum;" in source,
+require("float sternum=.004f" in source and
+        "return d+temple+waist+sternum+AshboundDetailSculpt.TempleRelief(x,y,z);" in source,
         "First Ashbound source body requires a bounded anatomical sternum")
 require("float shoulder=(float)Math.Exp(-(" in source and
         "float waist=(float)Math.Exp(-(" in source,

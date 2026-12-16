@@ -194,23 +194,61 @@ namespace Ninefold.Core.Content
         /// interpolation stays positive. Closed cap normals face outward.
         /// The identical mesh builder drives both Unity and OBJ review.
         /// </summary>
-        public static FirstEncounterSculpts.Surface Geometry(Piece part)
+        public static int DetailedRingCount(Piece part)=>
+            (part.Centers.Length-1)*2*AshboundDetailSculpt.Divisions(
+                AshboundDetailSculpt.ForPiece(part.Name))+1;
+
+        public static FirstEncounterSculpts.Surface Geometry(Piece part)=>Loft(part,true);
+
+        // Baseline exact skeleton of the part before local detail; used to
+        // verify caps, extent and geometry budget independently of finish.
+        public static FirstEncounterSculpts.Surface UndetailedGeometry(Piece part)=>Loft(part,false);
+
+        private static FirstEncounterSculpts.Surface Loft(Piece part,bool detailed)
         {
             var mesh=new FirstEncounterSculpts.Surface();
-            int rings=(part.Centers.Length-1)*2+1,sides=part.Sides;
-            var points=new Vector3[rings];
-            var widths=new Vector2[rings];
-            for(int i=0;i<rings;i++)
+            int sourceRings=(part.Centers.Length-1)*2+1,sides=part.Sides;
+            var profile=detailed?AshboundDetailSculpt.ForPiece(part.Name):AshboundDetailSculpt.Profile.None;
+            int divisions=AshboundDetailSculpt.Divisions(profile);
+            int rings=(sourceRings-1)*divisions+1;
+            var sourcePoints=new Vector3[sourceRings];
+            var sourceWidths=new Vector2[sourceRings];
+            for(int i=0;i<sourceRings;i++)
             {
                 int a=i/2,b=Math.Min(a+1,part.Centers.Length-1);
-                if(i%2==0){points[i]=part.Centers[a];widths[i]=part.Widths[a];}
+                if(i%2==0){sourcePoints[i]=part.Centers[a];sourceWidths[i]=part.Widths[a];}
                 else
                 {
                     Vector3 p0=part.Centers[Math.Max(0,a-1)],p1=part.Centers[a],
                         p2=part.Centers[b],p3=part.Centers[Math.Min(b+1,part.Centers.Length-1)];
-                    points[i]=.5f*(p1+p2)+.0625f*(p1+p2-p0-p3);
-                    widths[i]=.5f*(part.Widths[a]+part.Widths[b]);
+                    sourcePoints[i]=.5f*(p1+p2)+.0625f*(p1+p2-p0-p3);
+                    sourceWidths[i]=.5f*(part.Widths[a]+part.Widths[b]);
                 }
+            }
+            var points=new Vector3[rings];
+            var widths=new Vector2[rings];
+            var axes=new Vector3[sourceRings];
+            Vector3 lastAxis=Vector3.Zero;
+            for(int i=0;i<sourceRings;i++)
+            {
+                var direction=sourcePoints[Math.Min(i+1,sourceRings-1)]-
+                    sourcePoints[Math.Max(i-1,0)];
+                var tangent=direction.LengthSquared()<1e-10f?Vector3.UnitY:Vector3.Normalize(direction);
+                var axis=i==0?Vector3.Cross(tangent,Vector3.UnitY):
+                    lastAxis-Vector3.Dot(lastAxis,tangent)*tangent;
+                if(axis.LengthSquared()<.01f)axis=Vector3.Cross(tangent,Vector3.UnitZ);
+                if(axis.LengthSquared()<.01f)axis=Vector3.Cross(tangent,Vector3.UnitX);
+                axis=Vector3.Normalize(axis);
+                if(i>0 && Vector3.Dot(axis,lastAxis)<0f)axis=-axis;
+                axes[i]=axis;
+                lastAxis=axis;
+            }
+            for(int i=0;i<rings;i++)
+            {
+                int a=i/divisions,b=Math.Min(a+1,sourceRings-1);
+                float t=(i%divisions)/(float)divisions;
+                points[i]=Vector3.Lerp(sourcePoints[a],sourcePoints[b],t);
+                widths[i]=Vector2.Lerp(sourceWidths[a],sourceWidths[b],t);
             }
             void Add(Vector3 p,float u,float v)
             {
@@ -221,31 +259,48 @@ namespace Ninefold.Core.Content
             }
             void Face(int a,int b,int c)
             {mesh.Indices[0].Add(a);mesh.Indices[0].Add(b);mesh.Indices[0].Add(c);}
-            Vector3 previousAxis=Vector3.Zero;
             for(int i=0;i<rings;i++)
             {
+                int lo=i/divisions,hi=Math.Min(lo+1,sourceRings-1);
+                float step=(i%divisions)/(float)divisions;
                 Vector3 tangent=points[Math.Min(i+1,rings-1)]-points[Math.Max(i-1,0)];
                 if(tangent.LengthSquared()<1e-10f)tangent=Vector3.UnitY;
                 tangent=Vector3.Normalize(tangent);
-                Vector3 axis=i==0?Vector3.Cross(tangent,Vector3.UnitY):
-                    previousAxis-Vector3.Dot(previousAxis,tangent)*tangent;
-                if(axis.LengthSquared()<.01f)axis=Vector3.Cross(tangent,Vector3.UnitZ);
-                if(axis.LengthSquared()<.01f)axis=Vector3.Cross(tangent,Vector3.UnitX);
-                axis=Vector3.Normalize(axis);
-                if(i>0 && Vector3.Dot(axis,previousAxis)<0f)axis=-axis;
-                previousAxis=axis;
+                // Preserve the original transported section exactly at
+                // existing rings, including both caps; interpolate only the
+                // new interior sections on the curved centerline.
+                Vector3 axis=axes[lo];
+                if(step>0f)
+                {
+                    axis=Vector3.Lerp(axis,axes[hi],step);
+                    axis-=Vector3.Dot(axis,tangent)*tangent;
+                    axis=axis.LengthSquared()<.001f?axes[lo]:Vector3.Normalize(axis);
+                }
+                else
+                {
+                    var direction=sourcePoints[Math.Min(lo+1,sourceRings-1)]-
+                        sourcePoints[Math.Max(lo-1,0)];
+                    tangent=direction.LengthSquared()<1e-10f?Vector3.UnitY:Vector3.Normalize(direction);
+                }
                 Vector3 other=Vector3.Normalize(Vector3.Cross(tangent,axis));
                 // Continuous oriented section; avoid arbitrary section-axis
                 // flips as the loft curves around a nearly vertical tangent.
                 for(int j=0;j<sides;j++)
                 {
                     float a=j*2f*MathF.PI/sides;
-                    float ripple=1f+.012f*MathF.Sin(j*2.7f+i*.465f);
-                    float contour=SurfaceContour(part,i,j);
-                    float silhouette=SignatureWidthScale(part,i);
-                    var offset=SignatureCenterOffset(part,i);
+                    float ripple=1f+.012f*MathF.Sin(j*2.7f+(lo+step)*.465f);
+                    float contour=SurfaceContour(part,lo,j);
+                    float silhouette=SignatureWidthScale(part,lo);
+                    var offset=SignatureCenterOffset(part,lo);
+                    if(step>0f)
+                    {
+                        contour+=(SurfaceContour(part,hi,j)-contour)*step;
+                        silhouette+=(SignatureWidthScale(part,hi)-silhouette)*step;
+                        offset=Vector3.Lerp(offset,SignatureCenterOffset(part,hi),step);
+                    }
+                    float machining=AshboundDetailSculpt.EquipmentRadius(profile,i/(float)(rings-1),a);
                     Add(points[i]+offset+(axis*MathF.Cos(a)*widths[i].X+
-                        other*MathF.Sin(a)*widths[i].Y)*(ripple*contour*silhouette),
+                        other*MathF.Sin(a)*widths[i].Y)*(ripple*contour*silhouette*machining),
                         (float)j/sides,(float)i/(rings-1));
                 }
             }

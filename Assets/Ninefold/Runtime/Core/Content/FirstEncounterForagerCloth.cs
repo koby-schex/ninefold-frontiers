@@ -85,6 +85,7 @@ namespace Ninefold.Core.Content
                 .006f*v*v*bias;
             if(front)z=-z;
             float direction=front?1f:-1f;
+            z+=direction*AshboundDetailSculpt.TurnedHem(kind,panel,u,v);
             // A smooth, continuous rest-fit solve along the rear normal.
             // Former fixed 8-mm steps made jagged diagonal surface stripes
             // when neighboring fabric columns crossed an anatomy threshold.
