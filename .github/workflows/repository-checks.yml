@@ -116,6 +116,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_battle_camera_staging.py
         if: ${{ !cancelled() }}
+      - run: python BuildTools/Art/validate_menu_wayfinding.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py

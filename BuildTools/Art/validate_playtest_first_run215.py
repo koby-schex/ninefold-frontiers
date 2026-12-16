@@ -38,8 +38,9 @@ check('showDeveloperTools' in ui and
       "Engineering-fixture and prototype paths must remain available under developer disclosure")
 check('Text(orientation, "YOUR FIRST EXPEDITION", "eyebrow");' in ui and
       'guide.AddToClassList("playtest-guide-link");' in ui and
-      '() => Navigate(Page.Settings)' in ui,
-      "The simplified first-play orientation must link to Settings help")
+      'var guide = Button(orientation, "HOW TO PLAY  ›", OpenGuide);' in ui and
+      'else if (page == Page.Guide) BuildGuide(scroll);' in ui,
+      "The simplified first-play orientation must link directly to the guide")
 check('Text(journey,"YOUR FIRST EXPEDITION","eyebrow");' in ui and
       'wildlifeStudy?(Action)(()=>Navigate(Page.Battles)):OpenWildlifeFromHome' in ui,
       "Guide must support both new and returning players")
@@ -49,7 +50,7 @@ check('FrontierMode.Horde,FrontierMode.Pathweave,FrontierMode.WorldCollision' in
       "Mode selection must obey actual progression and saved-battle gates")
 check(".world-five-playtest-entry" in home and ".playtest-guide-panel" in home and
       ".playtest-guide-card" in shell,
-      "New Home/Settings guide must use scoped mobile presentation styling")
+      "Home/guide must use scoped mobile presentation styling")
 check('PlayerPrefs.SetInt("Ninefold.ReducedMotion"' in ui and
       "BuildDiagnostics(tools);" in ui,
       "Playtest diagnostics and accessibility controls must remain accessible")

@@ -6,6 +6,8 @@ using Ninefold.Core.Combat;
 using Ninefold.Core.Content;
 using Ninefold.Core.Flow;
 using Ninefold.Core.Missions;
+using Nav = Ninefold.Core.Content.FrontiersMenuNavigation;
+using Page = Ninefold.Core.Content.FrontiersMenuNavigation.Page;
 using Ninefold.Core.Persistence;
 using Ninefold.Core.Progression;
 using Ninefold.Core.Views;
@@ -45,8 +47,13 @@ namespace Ninefold.Presentation
         private CollectionFilter collectionFilter = CollectionFilter.All;
         private bool collectionDetailsExpanded;
         private bool battleExitPrompt;
-        private enum Page { Home, Battles, Missions, Briefing, Squad, Collection, OtherModes, Settings, Completion }
         private Page page;
+        private Page briefingParent = Page.Missions, guideParent = Page.Home;
+        private string missionListReturnCampaign;
+        private Vector2? menuReturnOffset;
+        private Vector2 missionListReturnOffset;
+        private int missionListReturnWindow = -1;
+        private Vector2? modesReturnOffset, rosterReturnOffset;
         private string selectedCampaign, squadInspection;
         private int missionWindow=-1;
         private bool dirty, fatal, suspended, reducedMotion, inBattle, legacyProfile, worldFiveSlice, actOneStudy, varietyStudy, wildlifeStudy;
@@ -184,6 +191,8 @@ namespace Ninefold.Presentation
             var tacticalHud = Resources.Load<StyleSheet>("Home/TacticalHUD224");
             if (tacticalHud != null) root.styleSheets.Add(tacticalHud);
             else Debug.LogWarning("Tactical HUD 224 styles are missing.",this);
+            var menuWayfinding = Resources.Load<StyleSheet>("Home/MenuWayfinding");
+            if (menuWayfinding != null) root.styleSheets.Add(menuWayfinding);
             homeBackdrop = new VisualElement { name = "home-backdrop", pickingMode = PickingMode.Ignore };
             root.Add(homeBackdrop);
             safe = new VisualElement { name = "safe-area" }; root.Add(safe);
@@ -212,7 +221,7 @@ namespace Ninefold.Presentation
                 // battle/result as-is; otherwise open the existing persistent
                 // 100-mission World Five profile without deleting old saves.
                 if (menu.Read().Phase == MissionFlowPhase.Selection)
-                    OpenWildlifeFromHome();
+                    OpenWildlifeAt(Page.Home);
                 Refresh();
             });
         }
@@ -257,6 +266,11 @@ namespace Ninefold.Presentation
             if ((page == Page.Briefing || page == Page.Squad) && menuView.SelectedMissionId == null) page = Page.Home;
             bool offerOpen = page == Page.Collection && menuView.Phase == MissionFlowPhase.Selection && menu.Collection.Read().Pending != null;
             var scrollOffset = menuScroll != null && renderedPage == page && renderedUnit == inspectedUnit && renderedOffer == offerOpen ? menuScroll.scrollOffset : Vector2.zero;
+            if (menuReturnOffset.HasValue)
+            {
+                scrollOffset = menuReturnOffset.Value;
+                menuReturnOffset = null;
+            }
             menuScroll = null;
             content.Clear(); surface = null; controls = null; pointer = -1;
             notice.text = menuView.Phase == MissionFlowPhase.Results ? menuView.Results.Claimed ? "Result and rewards saved." : "Battle finished. Review and save your result." : message;
@@ -267,7 +281,7 @@ namespace Ninefold.Presentation
             bool resultsScreen = menuView.Phase == MissionFlowPhase.Results;
             bool browsing = menuView.Phase == MissionFlowPhase.Selection ||
                 (menuView.Phase == MissionFlowPhase.Battle && !inBattle);
-            bool campaignScreen = resultsScreen || page == Page.Settings ||
+            bool campaignScreen = resultsScreen || page == Page.Settings || page == Page.Guide ||
                 (browsing && (page == Page.Battles || page == Page.OtherModes || page == Page.Missions ||
                     page == Page.Briefing || page == Page.Squad || page == Page.Collection || page == Page.Completion));
             root.EnableInClassList("campaign-mode", campaignScreen);
@@ -287,7 +301,7 @@ namespace Ninefold.Presentation
             // The remaining prototype-heavy menu screens use one consistent
             // compact portrait shell; combat and polished screens are excluded.
             root.EnableInClassList("support-menu-mode",
-                resultsScreen || page == Page.Settings ||
+                resultsScreen || page == Page.Settings || page == Page.Guide ||
                 (menuView.Phase == MissionFlowPhase.Selection && page == Page.Squad));
             root.EnableInClassList("briefing-mode", campaignScreen && page == Page.Briefing);
             root.EnableInClassList("home-mode", home);
@@ -296,14 +310,13 @@ namespace Ninefold.Presentation
             // campaign-specific artwork or a claimed canonical unit preview.
             bool mainTab = !resultsScreen && !home &&
                 !(menuView.Phase == MissionFlowPhase.Battle && inBattle) &&
-                (page == Page.Battles || page == Page.OtherModes || page == Page.Settings ||
-                    (page == Page.Collection && inspectedUnit == null));
+                Nav.IsPrimary(page) && (page != Page.Collection || inspectedUnit == null);
             root.EnableInClassList("primary-tab-mode", mainTab);
             bool ambientMenu = !resultsScreen && !home &&
                 !(menuView.Phase == MissionFlowPhase.Battle && inBattle) &&
                 (page == Page.Battles || page == Page.OtherModes || page == Page.Missions ||
                     page == Page.Briefing || page == Page.Squad ||
-                    page == Page.Collection || page == Page.Settings);
+                    page == Page.Collection || page == Page.Settings || page == Page.Guide);
             root.EnableInClassList("ambient-menu-mode", ambientMenu);
             heading.style.display = DisplayStyle.None;
             homeBackdrop.style.display = home || ambientMenu ? DisplayStyle.Flex : DisplayStyle.None;
@@ -330,13 +343,14 @@ namespace Ninefold.Presentation
                     BuildHomeScreen();
                     return;
                 }
-                BuildMobilePageHeader(content);
+                BuildMobilePageHeader(content, offerOpen);
                 var scroll = new ScrollView(ScrollViewMode.Vertical); scroll.AddToClassList("page-scroll");
                 scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                 scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
                 content.Add(scroll);
                 if (menuView.Phase == MissionFlowPhase.Results) BuildResults(scroll);
                 else if (page == Page.Settings) BuildSettings(scroll);
+                else if (page == Page.Guide) BuildGuide(scroll);
                 else if (page == Page.OtherModes) BuildOtherModes(scroll);
                 else if (page == Page.Collection) BuildCollection(scroll);
                 else if (page == Page.Briefing) BuildBriefing(scroll);
@@ -345,11 +359,29 @@ namespace Ninefold.Presentation
                 else if (page == Page.Completion) BuildCampaignCompletion(scroll);
                 else BuildSelection(scroll);
                 menuScroll = scroll; renderedPage = page; renderedUnit = inspectedUnit; renderedOffer = offerOpen;
-                scroll.schedule.Execute(() => scroll.scrollOffset = scrollOffset);
+                RestoreMenuScroll(scroll, scrollOffset);
                 // Even nested briefing / squad screens retain a reliable way Home
                 // or to another main tab; the fixed deploy dock remains functional.
                 if (menuView.Phase != MissionFlowPhase.Results) BuildNavigation(content);
             }
+        }
+
+        private static void RestoreMenuScroll(ScrollView scroll, Vector2 offset)
+        {
+            if (offset == Vector2.zero) return;
+            // A recreated UI Toolkit list has no scroll range until it lays
+            // out. Restore only once both the content and viewport have sizes.
+            void Apply()
+            {
+                if (!(scroll.contentViewport.layout.height > 0f) ||
+                    !(scroll.contentContainer.layout.height > 0f)) return;
+                scroll.contentViewport.UnregisterCallback<GeometryChangedEvent>(OnGeometry);
+                scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(OnGeometry);
+                scroll.scrollOffset = offset;
+            }
+            void OnGeometry(GeometryChangedEvent evt) => Apply();
+            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(OnGeometry);
+            scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(OnGeometry);
         }
 
         private string CampaignName(string id) => id == WorldFivePlayableSlice.CampaignId
@@ -558,19 +590,17 @@ namespace Ninefold.Presentation
                 endBattle.AddToClassList("game-lobby-secondary");
             }
             if (!active && !wildlifeStudy)
-                Text(panel, "World Five is the recommended starting point.", "home-status");
-            if (!active)
             {
                 var orientation = new VisualElement();
                 orientation.AddToClassList("playtest-guide-panel");
                 panel.Add(orientation);
                 Text(orientation, "YOUR FIRST EXPEDITION", "eyebrow");
                 Text(orientation, "Choose a mission, prepare your squad and enter the battlefield.", "detail");
-                var guide = Button(orientation, "HOW TO PLAY  ›", () => Navigate(Page.Settings));
+                var guide = Button(orientation, "HOW TO PLAY  ›", OpenGuide);
                 guide.AddToClassList("playtest-guide-link");
             }
             if (active)
-                Text(panel, "Campaigns and Units can be explored while your battle is saved.",
+                Text(panel, "You can browse the other tabs without ending your battle.",
                     "home-status").AddToClassList("game-lobby-assurance");
             else if (message != "Your progress saves automatically.")
                 Text(panel, message, "home-status").AddToClassList("game-lobby-assurance");
@@ -592,6 +622,13 @@ namespace Ninefold.Presentation
                 menu.SelectMission(id); view = menu.Read();
                 menu.SetSquad(view.Units.Where(u => u.EligibleForMission && !u.Definition.Roster.IsApex).Take(catalog.Missions[id].MaximumSquad).Select(u => u.Definition.Id));
             }
+            var definition = catalog.Missions[id];
+            briefingParent = Nav.BriefingParent(page, definition.IsCampaign,
+                WorldFiveModeExpansion.IsModeMission(id));
+            missionListReturnCampaign = page == Page.Missions ? selectedCampaign : null;
+            missionListReturnWindow = missionWindow;
+            missionListReturnOffset = menuScroll?.scrollOffset ?? Vector2.zero;
+            modesReturnOffset = page == Page.OtherModes ? menuScroll?.scrollOffset : null;
             selectedCampaign = view.Missions.Single(m => m.Definition.Id == id).CampaignId;
             Navigate(Page.Briefing); message = "Review the objective, then choose your squad.";
         }
@@ -696,9 +733,6 @@ namespace Ninefold.Presentation
         {
             // A compact, legible path from the campaign overview to one briefing.
             // Campaign order and availability continue to come from the core.
-            var back = Button(parent, "‹ Campaigns", () => Navigate(Page.Battles));
-            back.AddToClassList("back-link"); back.AddToClassList("mission-path-back");
-            Text(parent, "CAMPAIGN PATH", "eyebrow").AddToClassList("mission-path-overline");
             Text(parent, CampaignName(selectedCampaign), "display-title").AddToClassList("mission-path-title");
             var progress = menuView.Campaigns.Single(c => c.CampaignId == selectedCampaign);
             bool readOnly = menuView.Phase == MissionFlowPhase.Battle;
@@ -800,7 +834,7 @@ namespace Ninefold.Presentation
 
         private void PreparationHeader(VisualElement parent, bool squad)
         {
-            Text(parent, squad ? "1  BRIEFING   /   2  SQUAD" : "1  BRIEFING   /   2  SQUAD NEXT", "step-label");
+            Text(parent, squad ? "STEP 2 OF 2 · SQUAD" : "STEP 1 OF 2 · BRIEFING", "step-label");
             Text(parent, MissionName(menuView.SelectedMissionId), "display-title");
         }
 
@@ -1067,12 +1101,6 @@ namespace Ninefold.Presentation
             // progress/upgrade actions remain connected to the same core flow.
             var profileHeader = Row(parent);
             profileHeader.AddToClassList("unit-profile-header");
-            var returnToRoster = Button(profileHeader, "‹  All units", () => {
-                inspectedUnit = null;
-                collectionDetailsExpanded = false;
-                menuScroll = null;
-            });
-            returnToRoster.AddToClassList("unit-profile-back");
             Text(profileHeader, "UNIT PROFILE", "eyebrow")
                 .AddToClassList("unit-profile-overline");
 
@@ -1207,6 +1235,7 @@ namespace Ninefold.Presentation
                     string id = entry.Unit.Definition.Id;
                     var tile = Button(parent, "", () => {
                         menu.Collection.Cancel();
+                        rosterReturnOffset = menuScroll?.scrollOffset;
                         inspectedUnit = id;
                         collectionDetailsExpanded = false;
                     });
@@ -1396,6 +1425,7 @@ namespace Ninefold.Presentation
             menu.ReturnToSelection(attempt);
             showResultDetails=false;
             inBattle = false; inspectedUnit = unitId;
+            rosterReturnOffset = null;
             Navigate(destinationPage);
             if (missionId != null) SelectMission(missionId);
         }
@@ -1854,7 +1884,9 @@ namespace Ninefold.Presentation
             SwitchCampaignPrototype();
         }
 
-        private void OpenWildlifeFromHome()
+        private void OpenWildlifeFromHome() => OpenWildlifeAt(Page.Missions);
+
+        private void OpenWildlifeAt(Page destination)
         {
             if (menu.Read().Phase != MissionFlowPhase.Selection)
             {
@@ -1872,8 +1904,10 @@ namespace Ninefold.Presentation
                 OpenProfile();
                 selectedCampaign=WorldFiveOpeningTenPrototype.CampaignId;
                 missionWindow=-1;
-                page=Page.Missions;
-                message="World Five · 100 authored campaign missions · your existing progress is retained.";
+                page=destination;
+                message=destination==Page.Home
+                    ? "Your progress saves automatically."
+                    : "World Five · Your existing progress is retained.";
                 dirty=true;
             }
             catch(Exception error)
@@ -2077,6 +2111,7 @@ namespace Ninefold.Presentation
             // scroll position back to the top. Explicit detail-to-list
             // navigation still clears its own inspected-unit state upstream.
             bool changingPage = page != destinationPage;
+            menuReturnOffset = null;
             menu.Collection.Cancel();
             page = destinationPage;
             if (changingPage)
@@ -2087,109 +2122,145 @@ namespace Ninefold.Presentation
             battleExitPrompt = false;
             message = "Your progress saves automatically.";
         }
-        private void BuildMobilePageHeader(VisualElement parent)
+        private void OpenGuide()
+        {
+            guideParent = page;
+            Navigate(Page.Guide);
+        }
+
+        private void NavigateBack(Page destination)
+        {
+            bool returningFromBriefing = page == Page.Briefing;
+            if (page == Page.Collection && destination == Page.Collection)
+            {
+                // Back first closes an unconfirmed offer, then the profile.
+                if (renderedOffer)
+                {
+                    menu.Collection.Cancel();
+                    return;
+                }
+                ReturnToRoster();
+                return;
+            }
+            Navigate(destination);
+            if (!returningFromBriefing) return;
+            if (destination == Page.Missions && missionListReturnCampaign == selectedCampaign)
+            {
+                missionWindow = missionListReturnWindow;
+                menuReturnOffset = missionListReturnOffset;
+            }
+            else if (destination == Page.OtherModes)
+                menuReturnOffset = modesReturnOffset;
+        }
+
+        private void ReturnToRoster()
+        {
+            inspectedUnit = null;
+            collectionDetailsExpanded = false;
+            Navigate(Page.Collection);
+            menuReturnOffset = rosterReturnOffset;
+            rosterReturnOffset = null;
+        }
+
+        private void BuildMobilePageHeader(VisualElement parent, bool offerOpen)
         {
             if (menuView.Phase == MissionFlowPhase.Results) return;
-            bool topLevel = page == Page.Battles || page == Page.OtherModes ||
-                page == Page.Settings ||
-                (page == Page.Collection && inspectedUnit == null);
+            bool unitDetail = page == Page.Collection && inspectedUnit != null;
+            bool topLevel = Nav.IsPrimary(page) && !unitDetail;
             if (topLevel)
             {
-                // Full-width hero rather than a top Home/back button: the
-                // persistent bottom bar is the ONLY top-level navigation.
                 var hero = new VisualElement { pickingMode = PickingMode.Ignore };
                 hero.AddToClassList("shell-tab-hero");
                 parent.Add(hero);
                 var copy = new VisualElement { pickingMode = PickingMode.Ignore };
                 copy.AddToClassList("shell-tab-hero-copy");
                 hero.Add(copy);
-                Text(copy, wildlifeStudy ? "WORLD FIVE · THE FRACTURED MERIDIAN" :
-                    worldFiveSlice ? "WORLD FIVE · OPENING STUDY" :
-                    "NINEFOLD · FRONTIERS", "shell-tab-eyebrow").pickingMode = PickingMode.Ignore;
-                string title = page == Page.Battles ? "Campaigns" :
-                    page == Page.Collection ? "Units" : page == Page.OtherModes ? "Missions" : "Settings";
-                Text(copy, title, "shell-tab-title").pickingMode = PickingMode.Ignore;
-                string sub = page == Page.Battles ? "YOUR JOURNEY THROUGH THE NINE WORLDS" :
-                    page == Page.Collection ? "YOUR TACTICAL ROSTER" : page == Page.OtherModes ? "ADDITIONAL GAME MODES" : "PREFERENCES & PLAYTEST TOOLS";
-                Text(copy, sub, "shell-tab-subtitle").pickingMode = PickingMode.Ignore;
+                Text(copy, "NINEFOLD · FRONTIERS", "shell-tab-eyebrow").pickingMode = PickingMode.Ignore;
+                Text(copy, Nav.Title(page), "shell-tab-title").pickingMode = PickingMode.Ignore;
+                string description = page == Page.Battles ? "CHOOSE A CAMPAIGN" :
+                    page == Page.Collection ? "MANAGE YOUR ROSTER" : "HORDE · PATHWEAVE · WORLD COLLISION";
+                Text(copy, description, "shell-tab-subtitle").pickingMode = PickingMode.Ignore;
                 return;
             }
             var header = Row(parent);
             header.AddToClassList("native-page-bar");
-            bool unitDetail = page == Page.Collection && inspectedUnit != null;
-            bool canBack = unitDetail || page == Page.Missions || page == Page.Briefing || page == Page.Squad;
-            if (canBack)
+            var destination = Nav.Back(page, briefingParent, guideParent, unitDetail);
+            if (destination.HasValue)
             {
-                var back = Button(header, "‹", () => {
-                    if (unitDetail)
-                    {
-                        menu.Collection.Cancel();
-                        inspectedUnit = null;
-                        collectionDetailsExpanded = false;
-                    }
-                    else if (page == Page.Squad) Navigate(Page.Briefing);
-                    else if (page == Page.Briefing)
-                        Navigate(catalog.Missions[menuView.SelectedMissionId].IsCampaign ? Page.Missions :
-                            WorldFiveModeExpansion.IsModeMission(menuView.SelectedMissionId)?Page.OtherModes:Page.Home);
-                    else Navigate(Page.Battles);
-                });
+                Page backTo = destination.Value;
+                var back = Button(header, "‹", () => NavigateBack(backTo));
                 back.AddToClassList("native-top-back");
-                back.tooltip = unitDetail ? "Back to units" : "Back";
+                back.tooltip = unitDetail && offerOpen ? "Back to unit profile" : "Back to " + Nav.Title(backTo);
             }
             else
             {
                 var brand = Text(header, "N", "native-top-emblem");
                 brand.pickingMode = PickingMode.Ignore;
             }
-            string label = page == Page.Collection ? "UNITS" : page == Page.Settings ? "SETTINGS"
-                : page == Page.Squad ? "SQUAD" : page == Page.Briefing ? "MISSION"
-                : page == Page.Missions ? "CAMPAIGN PATH" : page == Page.Completion ? "CAMPAIGN COMPLETE" : "CAMPAIGNS";
-            Text(header, label, "native-top-title").pickingMode = PickingMode.Ignore;
-            // Nested screens have one contextual Back button only.
-            // Home is always accessible as a sibling tab at the bottom.
+            Text(header, Nav.Title(page).ToUpperInvariant(), "native-top-title").pickingMode = PickingMode.Ignore;
             var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
             spacer.AddToClassList("native-top-spacer"); header.Add(spacer);
         }
+
+        private static readonly Page[] MainTabs = { Page.Home, Page.Battles, Page.OtherModes, Page.Collection };
 
         private void BuildNavigation(VisualElement parent)
         {
             var nav = Row(parent); nav.AddToClassList("navigation");
             nav.AddToClassList("unified-navigation");
-            foreach (var target in new[] { Page.Home, Page.Battles, Page.OtherModes, Page.Collection })
+            nav.AddToClassList("menu-wayfinding");
+            Page currentTab = Nav.ActiveTab(page, briefingParent);
+            foreach (var target in MainTabs)
             {
                 var destinationPage = target;
-                var label = target == Page.Battles ? "Campaigns" : target == Page.Collection ? "Units" : target == Page.OtherModes ? "Missions" : "Home";
-                // Browsing is permitted during a saved battle; progression and
-                // new deployments remain guarded until it has been resolved.
+                var label = Nav.Title(target);
                 var button = Button(nav, "", () => {
+                    if (!Nav.TabChangesPage(page, destinationPage, inspectedUnit != null)) return;
+                    if (destinationPage == Page.Collection && page == Page.Collection)
+                    {
+                        ReturnToRoster();
+                        return;
+                    }
                     if (destinationPage == Page.Collection)
                     {
                         inspectedUnit = null;
                         collectionDetailsExpanded = false;
+                        rosterReturnOffset = null;
                     }
                     Navigate(destinationPage);
                 });
                 button.AddToClassList("nav-button");
                 button.AddToClassList("unified-nav-button");
-                HomeIcon(button, target == Page.Home ? "home" : target == Page.Collection ? "units" : target == Page.OtherModes ? "routes" : "routes");
+                var indicator = new VisualElement { pickingMode = PickingMode.Ignore };
+                indicator.AddToClassList("menu-tab-indicator");
+                button.Add(indicator);
+                if (target == Page.OtherModes)
+                {
+                    var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+                    icon.AddToClassList("menu-missions-glyph");
+                    for (int i=0; i<3; i++)
+                    {
+                        var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                        line.AddToClassList("menu-missions-stroke");
+                        icon.Add(line);
+                    }
+                    button.Add(icon);
+                }
+                else HomeIcon(button, target == Page.Home ? "home" : target == Page.Collection ? "units" : "routes");
                 Text(button, label, "nav-label"); button.tooltip = label;
-                button.EnableInClassList("selected",
-                    page == target || (target == Page.Battles &&
-                    (page == Page.Missions || page == Page.Briefing || page == Page.Squad)));
+                button.EnableInClassList("selected", currentTab == target);
             }
         }
         private void BuildOtherModes(VisualElement parent)
         {
             var intro=Card(parent,"other-modes-overview");
             Text(intro,"BEYOND THE CAMPAIGN","eyebrow");
-            Text(intro,"Missions","display-title");
-            Text(intro,"Different ways to explore the Ninefold, sharing combat, roster ownership and progression.","detail");
-            Text(intro,"CAMPAIGN → HORDE / PATHWEAVE → WORLD COLLISION","hint");
-            Text(intro,"Horde: endure the waves. Pathweave: decide what persists. World Collision: coordinate multiple fronts.","hint");
+            Text(intro,"Unlock new encounters as you progress in World Five.", "detail");
             if(!wildlifeStudy)
             {
-                Text(intro,"Open the full World Five campaign profile to access the new playable mode pilots. Existing saves remain in that profile.","hint");
-                var enter=Button(intro,"Open World Five and modes  ›",OpenWildlifeFromHome);
+                Text(intro,"These modes share your World Five progress.", "hint");
+                var enter=Button(intro,"Open World Five missions  ›",()=>OpenWildlifeAt(Page.OtherModes),
+                    menuView.Phase==MissionFlowPhase.Selection);
                 enter.AddToClassList("primary");
                 return;
             }
@@ -2295,29 +2366,9 @@ namespace Ninefold.Presentation
             Button(motion, reducedMotion ? "Reduced motion: ON" : "Reduced motion: OFF", () => {
                 reducedMotion = !reducedMotion; PlayerPrefs.SetInt("Ninefold.ReducedMotion", reducedMotion ? 1 : 0); PlayerPrefs.Save();
             });
-            var help = Card(parent);
-            help.AddToClassList("shell-settings-card");
-            Text(help, "How to play", "section");
-            Text(help, "TAP ground to move · TAP a unit to inspect · DOUBLE-TAP an enemy to attack.", "detail");
-            Text(help, "Use ABILITY or ULT for special actions, and tap gold objectives when your unit is in range.", "detail");
-            Text(help, "Movement stops at walls, occupied spaces, and the arena boundary.", "hint");
-            var journey=Card(parent,"playtest-guide-card");
-            Text(journey,"YOUR FIRST EXPEDITION","eyebrow");
-            Text(journey,"1 · Choose your World Five mission and deploy your squad.","detail");
-            Text(journey,"2 · Complete its objective, save rewards, then upgrade your units.","detail");
-            Text(journey,"3 · Unlock Horde, Pathweave and World Collision through campaign progress.","detail");
-            if (menuView.Phase == MissionFlowPhase.Selection)
-            {
-                var start=Button(journey,
-                    wildlifeStudy?"VIEW WORLD FIVE CAMPAIGNS  ›":"START WORLD FIVE CAMPAIGN  ›",
-                    wildlifeStudy?(Action)(()=>Navigate(Page.Battles)):OpenWildlifeFromHome);
-                start.AddToClassList("primary");
-                var extra=Button(journey,"VIEW EXTRA MODES  ›",
-                    ()=>Navigate(Page.OtherModes));
-                extra.AddToClassList("campaign-choice-secondary");
-            }
-            else
-                Text(journey,"Your current battle or reward is saved. Finish or claim it before switching playtest profiles.","hint");
+            var helpLink = Card(parent,"shell-settings-card");
+            Text(helpLink, "Help", "section");
+            Button(helpLink, "How to play  ›", OpenGuide);
             // An explicit disclosure preserves test profiles and diagnostics
             // without presenting them as competing game modes or save slots.
             var developer=Card(parent,"player-dev-disclosure-220");
@@ -2360,6 +2411,33 @@ namespace Ninefold.Presentation
                 }
             }
         }
+        private void BuildGuide(VisualElement parent)
+        {
+            var help = Card(parent);
+            help.AddToClassList("shell-settings-card");
+            Text(help, "Battle controls", "section");
+            Text(help, "TAP ground to move · TAP a unit to inspect · DOUBLE-TAP an enemy to attack.", "detail");
+            Text(help, "Use ABILITY or ULT for special actions, and tap gold objectives when your unit is in range.", "detail");
+            Text(help, "Movement stops at walls, occupied spaces, and the arena boundary.", "hint");
+            var journey=Card(parent,"playtest-guide-card");
+            Text(journey,"YOUR FIRST EXPEDITION","eyebrow");
+            Text(journey,"1 · Choose your World Five mission and deploy your squad.","detail");
+            Text(journey,"2 · Complete its objective, save rewards, then upgrade your units.","detail");
+            Text(journey,"3 · Unlock Horde, Pathweave and World Collision through campaign progress.","detail");
+            if (menuView.Phase == MissionFlowPhase.Selection)
+            {
+                var start=Button(journey,
+                    wildlifeStudy?"VIEW WORLD FIVE CAMPAIGNS  ›":"START WORLD FIVE CAMPAIGN  ›",
+                    wildlifeStudy?(Action)(()=>Navigate(Page.Battles)):OpenWildlifeFromHome);
+                start.AddToClassList("primary");
+                var extra=Button(journey,"VIEW EXTRA MODES  ›",
+                    ()=>Navigate(Page.OtherModes));
+                extra.AddToClassList("campaign-choice-secondary");
+            }
+            else
+                Text(journey,"Your battle or rewards are saved. Finish the battle or claim rewards before starting another mission.","hint");
+        }
+
         private static string AbilityName(AbilitySlot slot) => slot == AbilitySlot.NormalAttack ? "Attack" : slot == AbilitySlot.Main ? "Main ability" : slot == AbilitySlot.Passive ? "Passive" : "Signature";
         private string TargetSummary(TargetPreview preview)
         {
