@@ -26,6 +26,8 @@ internal static partial class Program
             RosterSilhouetteFinish238);
         yield return ("Four highest-overlap Ashbound signature tools have distinct bounded sculpt with original caps and rig joints",
             RosterSignatureSculpt240);
+        yield return ("Striker contact and Wrecker anchor signature profiles retain source caps and closed rigged models",
+            RosterHeavyEquipment241);
         yield return ("All six Avarin body shapes and five new tailored fieldcloth profiles keep actual source fit",
             RosterBodyAndCloth);
         yield return ("Five Ashbound distal joint motion profiles use bounded differential gait, attack, recoil and defeat",
@@ -200,6 +202,53 @@ internal static partial class Program
                     if(eye<-.035f||eye>.06f)
                         throw new Exception("Role-specific sculpt occluded face clearance");
                 }
+    }
+
+    private static void RosterHeavyEquipment241()
+    {
+        var descriptions=new[]
+        {
+            (1,"Striker blunt contact ridge"),
+            (3,"Wrecker right anchor contact-pad")
+        };
+        var offsets=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var (role,name) in descriptions)
+        {
+            var kind=S.Ashbound(role);
+            var piece=AshboundWearablePlan.Build(role).Single(p=>p.Name==name);
+            if(piece.Role!=AshboundWearablePlan.SurfaceRole.Gear &&
+               piece.Role!=AshboundWearablePlan.SurfaceRole.Wake)
+                throw new Exception("Mechanical signature changed material assignment: "+name);
+            int rings=(piece.Centers.Length-1)*2+1;
+            if(rings<3)throw new Exception("Signature has no valid mid-span: "+name);
+            for(int i=0;i<rings;i++)
+            {
+                var offset=AshboundWearablePlan.SignatureCenterOffset(piece,i);
+                float width=AshboundWearablePlan.SignatureWidthScale(piece,i);
+                if(!float.IsFinite(offset.X)||!float.IsFinite(offset.Y)||
+                   !float.IsFinite(offset.Z)||!float.IsFinite(width)||
+                   offset.Length()>.085f||width<.90f||width>1.12f)
+                    throw new Exception("Unbounded heavy role contour: "+name);
+                if(i==0||i==rings-1)
+                {
+                    if(offset.Length()>1e-5f||Math.Abs(width-1f)>1e-5f)
+                        throw new Exception("Original heavy role cap moved: "+name);
+                }
+            }
+            var center=AshboundWearablePlan.SignatureCenterOffset(piece,rings/2);
+            float scale=AshboundWearablePlan.SignatureWidthScale(piece,rings/2);
+            if(center.Length()<.07f||scale<=1.08f)
+                throw new Exception("Heavy equipment silhouette refinement missing: "+name);
+            offsets.Add(center.X.ToString("R")+":"+center.Z.ToString("R"));
+            var mesh=AshboundWearablePlan.Geometry(piece);
+            if(mesh.Vertices.Count!=rings*piece.Sides+2||mesh.TriangleCount<60)
+                throw new Exception("Changed source equipment mesh topology: "+name);
+            int joint=AshboundWearablePlan.JointFor(name,role);
+            if(joint<0||joint>=S.BoneCount(kind))
+                throw new Exception("Heavy equipment detached from rig: "+name);
+        }
+        if(offsets.Count!=2)
+            throw new Exception("The heavy Ashbound roles share an identical profile.");
     }
 
     private static void RosterSignatureSculpt240()

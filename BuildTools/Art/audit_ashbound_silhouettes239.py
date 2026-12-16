@@ -106,11 +106,22 @@ def report(folder):
         gear=[p for name,part in objects.items()
               if not (name.endswith("_Body") or name.endswith("_Cloth"))
               for p in part]
+        # Isolate the true named signature geometry from dozens of
+        # common pieces. Whole-gear convex hulls can hide localized sculpt.
+        signature_parts=[part for name,part in objects.items()
+                         if name.endswith(signature)]
+        if len(signature_parts)!=1:
+            raise AssertionError(f"{role} signature is not uniquely exported")
+        signature_points=signature_parts[0]
+        if len(signature_points)<30:
+            raise AssertionError(f"{role} signature source geometry incomplete")
         if len(allpoints)<1000 or len(gear)<100:
             raise AssertionError(f"{role} has incomplete assembled geometry")
         front=projection(allpoints,(0,1))
         side=projection(allpoints,(2,1))
         equipment=projection(gear,(0,1))
+        signature_front=projection(signature_points,(0,1))
+        signature_side=projection(signature_points,(2,1))
         measures={
             "role":role,
             "vertices":len(allpoints),
@@ -119,13 +130,20 @@ def report(folder):
             "front_pixels":area(front),
             "side_pixels":area(side),
             "equipment_pixels":area(equipment),
+            "signature_vertices":len(signature_points),
+            "signature_front_pixels":area(signature_front),
+            "signature_side_pixels":area(signature_side),
+            "signature_bounds":{
+                "min":[round(min(p[i] for p in signature_points),5) for i in range(3)],
+                "max":[round(max(p[i] for p in signature_points),5) for i in range(3)]
+            },
             "bounds":{
                 "min":[round(min(p[i] for p in allpoints),5) for i in range(3)],
                 "max":[round(max(p[i] for p in allpoints),5) for i in range(3)]
             }
         }
         entries.append(measures)
-        masks.append((front,side,equipment))
+        masks.append((front,side,equipment,signature_front,signature_side))
     for i,item in enumerate(entries):
         item["nearest_equipment_role"]=None
         item["nearest_equipment_overlap"]=0
@@ -138,6 +156,15 @@ def report(folder):
                 item["nearest_equipment_overlap"]=overlap
         if item["nearest_equipment_overlap"]>=1:
             raise AssertionError("Two Ashbound equipment silhouettes are identical")
+        nearest=(-1,None)
+        for j,other in enumerate(entries):
+            if i==j:
+                continue
+            score=similarity(masks[i][3],masks[j][3])
+            if score>nearest[0]:
+                nearest=(score,other["role"])
+        item["nearest_signature_role"]=nearest[1]
+        item["nearest_signature_overlap"]=nearest[0]
     return entries
 
 def self_test():
@@ -173,7 +200,11 @@ def main():
         print(item["role"],"vertices",item["vertices"],
               "front",item["front_pixels"],"side",item["side_pixels"],
               "nearest equipment",item["nearest_equipment_role"],
-              item["nearest_equipment_overlap"])
+              item["nearest_equipment_overlap"],
+              "signature front",item["signature_front_pixels"],
+              "signature side",item["signature_side_pixels"],
+              "nearest signature",item["nearest_signature_role"],
+              item["nearest_signature_overlap"])
     print("PASS six true assembled Ashbound silhouettes measured:",output)
 
 if __name__=="__main__":

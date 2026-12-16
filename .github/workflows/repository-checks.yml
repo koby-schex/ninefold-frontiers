@@ -112,6 +112,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_signature_sculpt240.py
         if: ${{ !cancelled() }}
+      - run: python BuildTools/Art/validate_signature_silhouettes241.py
+        if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_first_contact_runtime.py
         if: ${{ !cancelled() }}
       - run: python BuildTools/Art/validate_ashbound_mid_roster_runtime.py
