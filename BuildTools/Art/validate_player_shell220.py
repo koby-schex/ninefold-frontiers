@@ -16,7 +16,7 @@ def require(test, message):
 # A new opening should select the same authoritative World Five V2 save;
 # an unfinished original battle/result must never be implicitly abandoned.
 require("if (menu.Read().Phase == MissionFlowPhase.Selection)" in ui and
-        "OpenWildlifeFromHome();" in ui and
+        "OpenWildlifeAt(Page.Home);" in ui and
         "OpenProfile();" in ui, "Default campaign launch must preserve unfinished legacy flows")
 require('savePath=Path.Combine(Application.persistentDataPath,"WorldFiveNativeEcology-v2")' in ui,
         "Do not fork existing World Five saves")

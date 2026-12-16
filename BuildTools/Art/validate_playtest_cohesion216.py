@@ -18,13 +18,16 @@ modes=source("Assets/Ninefold/Runtime/Core/Content/WorldFiveModeExpansion.cs")
 def require(ok,why):
     if not ok:raise AssertionError(why)
 
-require("bool topLevel = page == Page.Battles || page == Page.OtherModes ||" in shell,
+navigation=source("Assets/Ninefold/Runtime/Core/Content/FrontiersMenuNavigation.cs")
+require("bool topLevel = Nav.IsPrimary(page) && !unitDetail;" in shell and
+        "page==Page.OtherModes" in navigation and
+        "MainTabs = { Page.Home, Page.Battles, Page.OtherModes, Page.Collection }" in shell,
         "Missions must be a true sibling tab, not a nested back-only view")
-require('page == Page.OtherModes ? "Missions" : "Settings"' in shell and
-        'page == Page.OtherModes ? "ADDITIONAL GAME MODES"' in shell,
+require('Page.OtherModes => "Missions"' in navigation and
+        '"HORDE · PATHWEAVE · WORLD COLLISION"' in shell,
         "The Missions top-level tab needs a coherent name and explanatory header")
-require('wildlifeStudy ? "WORLD FIVE · THE FRACTURED MERIDIAN"' in shell,
-        "Full campaign title should no longer be called the opening prototype")
+require('"The Fractured Meridian' in shell and 'CampaignName(selectedCampaign)' in shell,
+        "World Five identity must remain on World Five campaign content")
 # PR224 consolidates disabled reasons into one touch-visible HUD status row.
 # Accept the original per-ability label or the compact aggregated equivalent,
 # but reject hover-only tooltips without any visible rendering path.
