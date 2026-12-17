@@ -11,17 +11,18 @@ This is a production checklist, not lore or a claim that any asset is AAA-ready.
 
 | Family | Current review work | Still required before production |
 | --- | --- | --- |
-| Rift Forager | Existing approved direction; baked maps; grounded walk and reader gesture; discrete start, stop and ±60° turns target a documented external motion path. | Native blending, speed matching, device profile; tightening face and small forms at battle zoom. |
+| Rift Forager | Existing approved direction; baked maps; grounded walk and reader gesture; discrete starts/stops and turns; new breathing, head scan, and received reader-hand contact checks. | Native blending, speed matching, device profile; tightening face and small forms at battle zoom. |
 | Anchor Wrecker | Rebuilt pad, shoulder and harness; normal bake and six weighted starter clips with a different gait. | Native motion/texture review and hardware profile. |
 | Parted Striker & Camp Witness | Rigged first-pass assets and separate v2 silhouette studies. | Further profile separation, distinct material finish, production motions. |
-| Seam Castigator & Afterecho Seer | First rigged candidates and independent revised source designs. | More distinct outer contours, realistic forms and per-role grounded motion. |
+| Seam Castigator | Distinct V3 spool guard and materials; six character-specific clips, rigid-guard attachment, grounded recoil, and a rotating art-only spindle. | Native blend and contact review; mobile budget at real tactical scale. |
+| Afterecho Seer | First rigged candidate and revised source design. | Stronger outer contours, realistic forms and role-specific grounded motion. |
 | Ilyth / Great Strider | Creature and keeper remain separate. Locked-reference source study plus reduced 24,420-triangle static FBX with baked atlas. | Finish review, full rig, keeper alignment, grounded four-contact motion, native test. |
 | Vaskel / legless Riftwalker | Locked-reference source study and separate import previews. | Match locked likeness, materials, levitation/turn treatment and native integration; no legs. |
-| Olyra / Living Veil (rest and protective) | Existing runtime forms, not replaced here. | Source-locked anatomy, membrane material and deployment transition. |
+| Olyra / Living Veil (rest and protective) | Existing runtime forms preserved; locked-reference Blender rest/protective mesh and membrane study. | Portable material, matched transitions, native render and performance. |
 | Tervan / Burdenbeast | Existing runtime form, not replaced here. | Source-locked weight, hide/rigging detail and gait. |
 | Serai Venn & Nethra | Locked panel controls their relative heights and integrated biological halo; not a replacement item in this draft. | If and when staged, independently check exact locked likeness and protect reveal context. |
 | Sillrunner & Seamstalker | Existing situational wildlife has game prototypes. | Find exact approved references before declaring anatomy or final redesign canon; do not promote placeholder specifications. |
 | Low and tall slate cover | High- and mid-detail FBXs, same bounds and maps, >99% mean silhouette overlap in sampled views. | Native LOD switching and readability/footprint comparison. |
-| Salvage screen, fracture scatter, tile, remaining reusable scenery | First textured screen, fracture scatter and tile review meshes exist. | One-slot crafted salvage variant checked against the original bounds; fracture scatter, tile, and remaining kit still need a per-object finish pass. No map layout/generation work in this pass. |
+| Salvage screen, fracture scatter, tile, remaining reusable scenery | First textured screen, fracture scatter and tile review meshes exist. | The crafted salvage, decorative scatter and seamed tile each have separately checked variants. Other reusable scenery still needs per-piece finish and native review. No map layout/generation work in this pass. |
 
 Print test measurements next to their conditions and leave uncertain design details in the review queue. Add other existing 3D families here as they become visible in the production asset inventory; do not count placeholders or every repeated map placement as a finished asset.

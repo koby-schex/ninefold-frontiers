@@ -14,7 +14,7 @@ namespace Ninefold.Editor
         private static readonly string[] Actors = { "RiftForager", "PartedStriker", "SeamCastigator",
             "AnchorWrecker", "AfterechoSeer", "CampWitness" };
         private const string ReviewStageName = "MeridianReview";
-        private enum ActorStudy { Baseline, Grounded, Transitions, Wrecker }
+        private enum ActorStudy { Baseline, Grounded, Transitions, Wrecker, ForagerLife, CastigatorLife }
         private static readonly string[] Motions = { "Idle", "Moving", "Attack", "Hit", "Heal", "Defeat" };
 
         [MenuItem("Ninefold/Art/Visual Refresh/Build Rift Forager Review Prefab")]
@@ -29,6 +29,12 @@ namespace Ninefold.Editor
         [MenuItem("Ninefold/Art/Visual Refresh/Build Detailed Wrecker Motion Review Prefab")]
         internal static void BuildDetailedWrecker() => BuildActor("AnchorWrecker", true, ActorStudy.Wrecker);
 
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Living Motion Rift Forager Review Prefab")]
+        internal static void BuildLifeForager() => BuildActor("RiftForager", true, ActorStudy.ForagerLife);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Living Motion Seam Castigator Review Prefab")]
+        internal static void BuildLifeCastigator() => BuildActor("SeamCastigator", true, ActorStudy.CastigatorLife);
+
         private static GameObject BuildActor(string name, bool gameLook = false, ActorStudy study = ActorStudy.Baseline)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -36,21 +42,23 @@ namespace Ninefold.Editor
             string outputName = name + (study == ActorStudy.Grounded ? "GroundedMotionReview" :
                 study == ActorStudy.Transitions ? "TransitionReview" :
                 study == ActorStudy.Wrecker ? "DetailedMotionReview" :
+                study == ActorStudy.ForagerLife || study == ActorStudy.CastigatorLife ? "LivingMotionReview" :
                 gameLook ? "GameLookReview" : "Review");
             string output = Root + "/" + outputName;
             if (AssetDatabase.IsValidFolder(output))
                 throw new InvalidOperationException("Review output already exists. Keep or rename it before generating another.");
             string sourceName = study == ActorStudy.Grounded ? name + "_GroundedWalk" :
                 study == ActorStudy.Transitions ? name + "_MotionTransitions" :
-                study == ActorStudy.Wrecker ? name + "_Textured-Motion" : name;
+                study == ActorStudy.ForagerLife ? name + "_AliveInteraction" :
+                study == ActorStudy.Wrecker || study == ActorStudy.CastigatorLife ? name + "_Textured-Motion" : name;
             var modelPath = Root + "/" + sourceName + ".fbx";
             var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
-            bool detailedWrecker = study == ActorStudy.Wrecker;
-            var color = ImportMap(detailedWrecker ? name + "V3_BaseColor.png" :
+            bool detailedAtlas = study == ActorStudy.Wrecker || study == ActorStudy.CastigatorLife;
+            var color = ImportMap(detailedAtlas ? name + "V3_BaseColor.png" :
                 name + (gameLook ? "_GameLookBaseColor.png" : "_BaseColor.png"), true, false);
-            var finish = ImportMap(detailedWrecker ? name + "V3_URPFinish.png" :
+            var finish = ImportMap(detailedAtlas ? name + "V3_URPFinish.png" :
                 name + (gameLook ? "_GameLookMetallicSmoothness.png" : "_URPFinish.png"), false, true);
-            var normal = gameLook ? ImportMap(name + (detailedWrecker ? "V3_Normal.png" : "_GameLookNormal.png"),
+            var normal = gameLook ? ImportMap(name + (detailedAtlas ? "V3_Normal.png" : "_GameLookNormal.png"),
                 false, false, true) : null;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (importer == null || color == null || finish == null || shader == null || (gameLook && normal == null))
@@ -85,8 +93,9 @@ namespace Ninefold.Editor
                 var root = PrefabUtility.InstantiatePrefab(model, scene) as GameObject;
                 if (root == null) throw new InvalidOperationException("Failed to instantiate review mesh.");
                 var skin = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+                int expectedBones = study == ActorStudy.CastigatorLife ? 18 : 17;
                 if (skin.sharedMesh == null || skin.sharedMesh.subMeshCount != 1 ||
-                    skin.sharedMesh.GetIndexCount(0) / 3 > 43000 || skin.bones.Length != 17)
+                    skin.sharedMesh.GetIndexCount(0) / 3 > 43000 || skin.bones.Length != expectedBones)
                     throw new InvalidOperationException("Review mesh did not meet the verified skin or geometry budget.");
                 var material = new Material(shader);
                 material.SetTexture("_BaseMap", color);
@@ -353,7 +362,15 @@ namespace Ninefold.Editor
         internal static void BuildBakedIlythReview() => BuildStaticArtReview(
             "Ilyth_Great_Strider_Baked_Review", "BakedIlythReview", "Ilyth", true);
 
-        private static void BuildStaticArtReview(string sourceName, string folder, string atlas, bool ilyth)
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Crafted Fracture Scatter Review Prefab")]
+        internal static void BuildCraftedFractureScatter() => BuildStaticArtReview(
+            "MF_FractureScatter_Crafted", "CraftedFractureScatterReview", "MF_FractureAtlas", false);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Crafted Outwash Tile Review Prefab")]
+        internal static void BuildCraftedOutwash() => BuildStaticArtReview(
+            "MF_GroundOutwash_Crafted", "CraftedOutwashReview", "MF_OutwashSurface", false, true);
+
+        private static void BuildStaticArtReview(string sourceName, string folder, string atlas, bool ilyth, bool tiling = false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before creating a review prefab.");
@@ -365,7 +382,7 @@ namespace Ninefold.Editor
             var scene = EditorSceneManager.NewPreviewScene();
             try
             {
-                var material = TerrainMaterial(output, atlas, false, ilyth);
+                var material = TerrainMaterial(output, atlas, tiling, ilyth);
                 var root = PlaceTerrain(sourceName, Vector3.zero, material, scene);
                 var saved = PrefabUtility.SaveAsPrefabAsset(root, output + "/" + folder + ".prefab");
                 if (saved == null) throw new InvalidOperationException("Unity could not create the review prefab.");

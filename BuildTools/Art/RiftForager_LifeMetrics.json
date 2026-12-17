@@ -1,0 +1,40 @@
+{
+  "rest_surface_pick_error_m": {
+    "palm": 0.003021966381166233,
+    "reader_panel": 0.01499862046806539
+  },
+  "authored_hold_samples": 16,
+  "highest_verified_hold_error_m": 0.007280192168739024,
+  "max_supported_ankle_motion_m": 4.9421560620597e-08,
+  "review_scope": "Asset motion only; not gameplay or a new lore ability",
+  "frames_of_contact": [
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50
+  ],
+  "rest_surface_world_m": {
+    "palm": [
+      -0.4442499876022339,
+      -0.1695231795310974,
+      0.9765000343322754
+    ],
+    "reader_panel": [
+      0.4167175590991974,
+      -0.3389573097229004,
+      1.1526955366134644
+    ]
+  }
+}
