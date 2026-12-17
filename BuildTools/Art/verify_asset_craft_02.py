@@ -1,7 +1,7 @@
 """Compare exported legacy and grounded FBX motion; does not run Unity."""
-import bpy,json,math,sys
+import bpy,csv,json,math,sys
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 root=Path(sys.argv[sys.argv.index("--")+1])
 paths=[root/"RiftForager.fbx",root/"RiftForager_GroundedWalk.fbx"]
@@ -101,4 +101,79 @@ bpy.context.scene.frame_set((a+b)//2)
 change=max(abs(x) for row in rig.pose.bones["forearmL"].matrix-origin for x in row)
 assert change>.20
 summary["AnchorWreckerV3"]={"triangle_count":count,"left_forearm_brace_moves":True}
+# Both optimized props use the same atlas and anchors as the near geometry.
+for name,expected in [("MF_LowSlabCover",6470),("MF_TallSlabCover",7432)]:
+    high,_=stage(root/(name+"_Chipped.fbx"))
+    mobile,count=stage(root/(name+"_Mobile.fbx"))
+    assert count==expected,(name,count)
+    assert max(abs(a-b) for a,b in zip(high,mobile))<=.0001,(name,high,mobile)
+    summary[name+"_Mobile"]={"triangle_count":count, "matching_extents_within_m":.0001}
+
+# Independently verify each FBX frame against the recorded reference root path.
+mesh,arm,ad,actions=setup(root/"RiftForager_MotionTransitions.fbx")
+csv_file=Path(__file__).with_name("RiftForager_TransitionFootContacts.csv")
+groups={g.index:g.name for g in mesh.vertex_groups}
+pivots={}
+for side in "LR":
+    feet=[mesh.matrix_world@v.co for v in mesh.data.vertices if
+          any(groups.get(g.group)=="foot"+side and g.weight>.8 for g in v.groups)]
+    low=min(v.z for v in feet)
+    near=[v for v in feet if v.z<low+.065]
+    rest=arm.matrix_world@arm.data.bones["foot"+side].matrix_local
+    point=Vector((rest.translation.x,(min(v.y for v in near)+max(v.y for v in near))*.5,low))
+    pivots[side]=rest.inverted()@point
+with csv_file.open(newline="") as f:
+    rows=list(csv.DictReader(f))
+assert len(rows)==202
+pulses=("WalkStart","WalkStop","TurnLeft60","TurnRight60")
+assert set(row["clip"] for row in rows)==set(pulses)
+roundtrip_error=0
+for cue in pulses:
+    clip,=[a for a in bpy.data.actions if a.name==cue or a.name.endswith(("|"+cue,"::"+cue))]
+    ad.action=clip
+    first=round(clip.frame_range[0])
+    for row in (x for x in rows if x["clip"]==cue):
+        bpy.context.scene.frame_set(first+int(row["frame"])-1)
+        side=row["side"]
+        local=arm.matrix_world@arm.pose.bones["foot"+side].matrix@pivots[side]
+        q=Quaternion((0,0,1),math.radians(float(row["actor_yaw_deg"])))
+        restored=q@local+Vector((0,float(row["actor_y_cm"])/100,0))
+        target=Vector(tuple(float(row[x]) for x in ("world_x","world_y","world_z")))
+        roundtrip_error=max(roundtrip_error,(restored-target).length)
+assert roundtrip_error<.003,roundtrip_error
+summary["RiftForager_MotionTransitions"]={"transition_clips":list(pulses),
+                                         "max_reference_path_reimport_error_m":roundtrip_error}
+
+_,count=stage(root/"AnchorWrecker_Textured-Motion.fbx")
+assert count==39704
+rig,=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
+mesh,=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+assert len(rig.data.bones)==17
+assert all(abs(sum(g.weight for g in v.groups)-1)<1e-4 for v in mesh.data.vertices)
+ad=rig.animation_data_create()
+for tr in ad.nla_tracks:tr.mute=True
+moves=("Idle","Moving","Attack","Hit","Heal","Defeat")
+for cue in moves:
+    clip,=[a for a in bpy.data.actions if a.name==cue or a.name.endswith(("|"+cue,"::"+cue))]
+    ad.action=clip
+    first,last=map(round,clip.frame_range)
+    assert last>first
+    bpy.context.scene.frame_set(first)
+    oracle={b.name:b.matrix.copy() for b in rig.pose.bones}
+    peak=0
+    for frame in range(first+1,last+1):
+        if cue!="Moving" and frame%2: continue
+        bpy.context.scene.frame_set(frame)
+        peak=max(peak,*(abs(v) for b in rig.pose.bones for line in b.matrix-oracle[b.name] for v in line))
+    assert peak>.008,(cue,peak)
+summary["AnchorWrecker_Textured-Motion"]={"triangle_count":count,"verified_moving_actions":list(moves)}
+before,_=stage(root/"MF_SalvageScreen.fbx")
+after,count=stage(root/"MF_SalvageScreen_Crafted.fbx")
+assert count==6128
+assert max(abs(a-b) for a,b in zip(before,after))<=.0001
+summary["MF_SalvageScreen_Crafted"]={"triangle_count":count,"matching_extents_within_m":.0001}
+_,count=stage(root/"Ilyth_Great_Strider_Baked_Review.fbx")
+assert count==24420
+assert not any(o.type=="ARMATURE" for o in bpy.context.scene.objects)
+summary["Ilyth_Great_Strider_Baked_Review"]={"triangle_count":count,"static_model_only":True}
 print(json.dumps(summary,indent=2))
