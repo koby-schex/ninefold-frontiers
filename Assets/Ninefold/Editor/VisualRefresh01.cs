@@ -13,25 +13,28 @@ namespace Ninefold.Editor
         private const string Root = "Assets/Ninefold/ArtProduction/VisualRefresh01";
         private static readonly string[] Actors = { "RiftForager", "PartedStriker", "SeamCastigator",
             "AnchorWrecker", "AfterechoSeer", "CampWitness" };
-        private const string Stage = Root + "/MeridianReview";
+        private const string ReviewStageName = "MeridianReview";
         private static readonly string[] Motions = { "Idle", "Moving", "Attack", "Hit", "Heal", "Defeat" };
 
         [MenuItem("Ninefold/Art/Visual Refresh/Build Rift Forager Review Prefab")]
         internal static void Build() => BuildActor("RiftForager");
 
-        private static GameObject BuildActor(string name)
+        private static GameObject BuildActor(string name, bool gameLook = false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before building a review prefab.");
-            string output = Root + "/" + name + "Review";
+            string outputName = name + (gameLook ? "GameLookReview" : "Review");
+            string output = Root + "/" + outputName;
             if (AssetDatabase.IsValidFolder(output))
                 throw new InvalidOperationException("Review output already exists. Keep or rename it before generating another.");
             var modelPath = Root + "/" + name + ".fbx";
             var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
-            var color = ImportMap(name + "_BaseColor.png", true, false);
-            var finish = ImportMap(name + "_URPFinish.png", false, true);
+            var color = ImportMap(name + (gameLook ? "_GameLookBaseColor.png" : "_BaseColor.png"), true, false);
+            var finish = ImportMap(name + (gameLook ? "_GameLookMetallicSmoothness.png" : "_URPFinish.png"),
+                false, true);
+            var normal = gameLook ? ImportMap(name + "_GameLookNormal.png", false, false, true) : null;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (importer == null || color == null || finish == null || shader == null)
+            if (importer == null || color == null || finish == null || shader == null || (gameLook && normal == null))
                 throw new InvalidOperationException("Missing source assets or URP Lit shader for " + name + ".");
 
             importer.animationType = ModelImporterAnimationType.Generic;
@@ -55,7 +58,7 @@ namespace Ninefold.Editor
                 throw new InvalidOperationException("Expected exactly six named FBX clips. Found: " +
                     string.Join(", ", clips.Select(c => c.name)));
 
-            string created = AssetDatabase.CreateFolder(Root, name + "Review");
+            string created = AssetDatabase.CreateFolder(Root, outputName);
             if (string.IsNullOrEmpty(created)) throw new InvalidOperationException("Cannot create review output.");
             var scene = EditorSceneManager.NewPreviewScene();
             try
@@ -73,6 +76,12 @@ namespace Ninefold.Editor
                 material.SetFloat("_Metallic", 1f);
                 material.SetFloat("_SmoothnessTextureChannel", 0f);
                 material.EnableKeyword("_METALLICSPECGLOSSMAP");
+                if (gameLook)
+                {
+                    material.SetTexture("_BumpMap", normal);
+                    material.SetFloat("_BumpScale", .63f);
+                    material.EnableKeyword("_NORMALMAP");
+                }
                 AssetDatabase.CreateAsset(material, output + "/" + name + ".mat");
                 skin.sharedMaterial = material;
 
@@ -114,7 +123,7 @@ namespace Ninefold.Editor
                 actor.runtimeAnimatorController = controller;
                 actor.applyRootMotion = false;
 
-                var saved = PrefabUtility.SaveAsPrefabAsset(root, output + "/" + name + "Review.prefab");
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, output + "/" + outputName + ".prefab");
                 if (saved == null) throw new InvalidOperationException("Unity could not save the review prefab.");
                 AssetDatabase.SaveAssets();
                 Selection.activeObject = saved;
@@ -133,19 +142,27 @@ namespace Ninefold.Editor
         }
 
         [MenuItem("Ninefold/Art/Visual Refresh/Build Meridian Art Review Scene")]
-        internal static void BuildMeridianStage()
+        internal static void BuildMeridianStage() => BuildMeridianStage(false);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Sharper Finish Meridian Review Scene")]
+        internal static void BuildSharperFinishStage() => BuildMeridianStage(true);
+
+        private static void BuildMeridianStage(bool gameLook)
         {
+            string stageName = ReviewStageName + (gameLook ? "GameLook" : "");
+            string stage = Root + "/" + stageName;
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before building the review scene.");
-            if (AssetDatabase.IsValidFolder(Stage))
+            if (AssetDatabase.IsValidFolder(stage))
                 throw new InvalidOperationException("Meridian review scene already exists; keep or rename that folder.");
             var roles = Actors.Select(name =>
             {
-                var existing = AssetDatabase.LoadAssetAtPath<GameObject>(
-                    Root + "/" + name + "Review/" + name + "Review.prefab");
-                return existing == null ? BuildActor(name) : existing;
+                bool enhanced = gameLook && (name == "RiftForager" || name == "AnchorWrecker");
+                string key = name + (enhanced ? "GameLookReview" : "Review");
+                var existing = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/" + key + "/" + key + ".prefab");
+                return existing == null ? BuildActor(name, enhanced) : existing;
             }).ToArray();
-            if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(Root, "MeridianReview")))
+            if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(Root, stageName)))
                 throw new InvalidOperationException("Could not create Meridian review folder.");
             var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
@@ -153,8 +170,8 @@ namespace Ninefold.Editor
             {
                 if (!UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene))
                     throw new InvalidOperationException("Could not enter Meridian review scene.");
-                var ground = TerrainMaterial("MF_Ground", true);
-                var cover = TerrainMaterial("MF_CoverAtlas", false);
+                var ground = TerrainMaterial(stage, "MF_Ground", true);
+                var cover = TerrainMaterial(stage, "MF_CoverAtlas", false);
                 Vector3[] positions = {
                     new Vector3(-.45f,0,-1.35f), new Vector3(1.28f,0,-.40f),
                     new Vector3(-1.70f,0,.25f), new Vector3(.40f,0,1.05f),
@@ -176,11 +193,11 @@ namespace Ninefold.Editor
                 PlaceTerrain("MF_SalvageScreen", new Vector3(-1.38f,.03f,3.75f), cover, scene);
                 PlaceTerrain("MF_FractureScatter", new Vector3(.99f,0,-2.8f), cover, scene);
 
-                PlaceContactStudy("Meridian_StoneContact", new Vector3(-.9f,.07f,-.43f),
+                PlaceContactStudy(stage, "Meridian_StoneContact", new Vector3(-.9f,.07f,-.43f),
                     new Color(.81f,.72f,.60f,.87f), 6);
-                PlaceContactStudy("Meridian_SettlingAsh", new Vector3(1.37f,.07f,1.94f),
+                PlaceContactStudy(stage, "Meridian_SettlingAsh", new Vector3(1.37f,.07f,1.94f),
                     new Color(.66f,.59f,.53f,.72f), 8);
-                PlaceContactStudy("Meridian_SeamStress", new Vector3(-.40f,.07f,3.25f),
+                PlaceContactStudy(stage, "Meridian_SeamStress", new Vector3(-.40f,.07f,3.25f),
                     new Color(.64f,.72f,.77f,.67f), 8);
 
                 var camera = new GameObject("58 degree review camera").AddComponent<Camera>();
@@ -198,7 +215,7 @@ namespace Ninefold.Editor
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
                 RenderSettings.ambientLight = new Color(.48f,.48f,.53f);
 
-                string path = Stage + "/FracturedMeridianArtReview.unity";
+                string path = stage + "/FracturedMeridianArtReview.unity";
                 if (!EditorSceneManager.SaveScene(scene,path))
                     throw new InvalidOperationException("Failed saving isolated art review scene.");
                 AssetDatabase.SaveAssets();
@@ -208,7 +225,7 @@ namespace Ninefold.Editor
             catch
             {
                 EditorSceneManager.CloseScene(scene, true);
-                AssetDatabase.DeleteAsset(Stage);
+                AssetDatabase.DeleteAsset(stage);
                 throw;
             }
             finally
@@ -236,7 +253,7 @@ namespace Ninefold.Editor
             prop.transform.position = position;
         }
 
-        private static void PlaceContactStudy(string name, Vector3 position, Color tint, float frame)
+        private static void PlaceContactStudy(string stage, string name, Vector3 position, Color tint, float frame)
         {
             string path = Root + "/" + name + ".png";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -254,7 +271,7 @@ namespace Ninefold.Editor
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
             material.SetColor("_Tint", tint);
             material.SetFloat("_Frame", frame);
-            AssetDatabase.CreateAsset(material, Stage + "/" + name + ".mat");
+            AssetDatabase.CreateAsset(material, stage + "/" + name + ".mat");
             var sample = GameObject.CreatePrimitive(PrimitiveType.Quad);
             sample.name = name + " | frame study";
             UnityEngine.Object.DestroyImmediate(sample.GetComponent<Collider>());
@@ -263,7 +280,7 @@ namespace Ninefold.Editor
             sample.transform.localScale = Vector3.one * .96f;
         }
 
-        private static Material TerrainMaterial(string prefix, bool tiling)
+        private static Material TerrainMaterial(string stage, string prefix, bool tiling)
         {
             var color = ImportMap(prefix + "_BaseColor.png", true, false, false, tiling, 2048);
             var normal = ImportMap(prefix + "_Normal.png", false, false, true, tiling, 2048);
@@ -280,7 +297,7 @@ namespace Ninefold.Editor
             mat.SetFloat("_SmoothnessTextureChannel", 0f);
             mat.EnableKeyword("_METALLICSPECGLOSSMAP");
             mat.EnableKeyword("_NORMALMAP");
-            AssetDatabase.CreateAsset(mat, Stage + "/" + prefix + ".mat");
+            AssetDatabase.CreateAsset(mat, stage + "/" + prefix + ".mat");
             return mat;
         }
 

@@ -32,3 +32,9 @@ To prepare Unity review, run **Ninefold > Art > Visual Refresh > Build Meridian 
 ## Direction update
 
 Terrain direction is approved. First Ashbound candidates still need more distinct, realistic shapes at battle zoom before replacement. Reference-based traits and unapproved design interpretations must not be conflated.
+
+## Game-look material test
+
+Run **Ninefold > Art > Visual Refresh > Build Sharper Finish Meridian Review Scene** for a separate review scene with sharpened materials on Rift Forager and Anchor Wrecker. The baseline scene stays available, and the other four actors retain their first-batch materials. Both enhanced textures use the same reviewed FBX UVs, rigs, silhouettes, and clips. The three new 1024px maps per actor are sRGB base color, normal microrelief, and linear metallic/smoothness (R/A); they do not add anatomy, lore, symbols or abilities.
+
+The companion offline WebGL scene used those meshes, the staged Meridian terrain and a 58° view to test material switching, zoom and a sample motion sequence in a 390×844 viewport. That proof was not rendered in Unity and is not iPhone validation. Check readability and lighting under the actual URP battle camera before enabling production mappings. This material test is not the remaining role silhouette or character modeling pass.
