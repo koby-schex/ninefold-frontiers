@@ -19,15 +19,19 @@ namespace Ninefold.Editor
         [MenuItem("Ninefold/Art/Visual Refresh/Build Rift Forager Review Prefab")]
         internal static void Build() => BuildActor("RiftForager");
 
-        private static GameObject BuildActor(string name, bool gameLook = false)
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Grounded Rift Forager Motion Prefab")]
+        internal static void BuildGroundedRiftForager() => BuildActor("RiftForager", true, true);
+
+        private static GameObject BuildActor(string name, bool gameLook = false, bool groundedMotion = false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before building a review prefab.");
-            string outputName = name + (gameLook ? "GameLookReview" : "Review");
+            string outputName = name + (groundedMotion ? "GroundedMotionReview" :
+                gameLook ? "GameLookReview" : "Review");
             string output = Root + "/" + outputName;
             if (AssetDatabase.IsValidFolder(output))
                 throw new InvalidOperationException("Review output already exists. Keep or rename it before generating another.");
-            var modelPath = Root + "/" + name + ".fbx";
+            var modelPath = Root + "/" + name + (groundedMotion ? "_GroundedWalk.fbx" : ".fbx");
             var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
             var color = ImportMap(name + (gameLook ? "_GameLookBaseColor.png" : "_BaseColor.png"), true, false);
             var finish = ImportMap(name + (gameLook ? "_GameLookMetallicSmoothness.png" : "_URPFinish.png"),
@@ -236,7 +240,47 @@ namespace Ninefold.Editor
             }
         }
 
-        private static void PlaceTerrain(string name, Vector3 position, Material material,
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Chipped Slate Review Prefabs")]
+        internal static void BuildChippedSlatePrefabs()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play mode before creating review prefabs.");
+            const string folder = "ChippedSlateNearReview";
+            string output = Root + "/" + folder;
+            if (AssetDatabase.IsValidFolder(output))
+                throw new InvalidOperationException("Rename the existing review folder to avoid overwriting it.");
+            if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(Root, folder)))
+                throw new InvalidOperationException("Could not create slate review output.");
+
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var material = TerrainMaterial(output, "MF_ChippedSlate", false);
+                var names = new[] { "MF_LowSlabCover_Chipped", "MF_TallSlabCover_Chipped" };
+                GameObject last = null;
+                foreach (string name in names)
+                {
+                    var prop = PlaceTerrain(name, Vector3.zero, material, scene);
+                    last = PrefabUtility.SaveAsPrefabAsset(prop, output + "/" + name + "Review.prefab");
+                    if (last == null)
+                        throw new InvalidOperationException("Could not save review prefab for " + name);
+                }
+                AssetDatabase.SaveAssets();
+                Selection.activeObject = last;
+                Debug.Log("Chipped slate near-view review prefabs created. Live cover assets were not edited.");
+            }
+            catch
+            {
+                AssetDatabase.DeleteAsset(output);
+                throw;
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private static GameObject PlaceTerrain(string name, Vector3 position, Material material,
             UnityEngine.SceneManagement.Scene scene)
         {
             string path = Root + "/" + name + ".fbx";
@@ -251,6 +295,7 @@ namespace Ninefold.Editor
             var prop = (GameObject)PrefabUtility.InstantiatePrefab(asset, scene);
             prop.GetComponentInChildren<MeshRenderer>().sharedMaterial = material;
             prop.transform.position = position;
+            return prop;
         }
 
         private static void PlaceContactStudy(string stage, string name, Vector3 position, Color tint, float frame)
