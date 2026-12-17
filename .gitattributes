@@ -40,3 +40,6 @@ SourceArt/Riftwalker/Textures/*.png -filter -diff -merge -text
 Docs/Review/WorldFiveSilhouette03/Comparison.png -filter -diff -merge -text
 Docs/Review/WorldFiveAnatomy04/Comparison.png -filter -diff -merge -text
 Docs/Review/RiftwalkerLegless05/Comparison.png -filter -diff -merge -text
+# Self-contained visual refresh review imports; editable source remains separate.
+Assets/Ninefold/ArtProduction/VisualRefresh01/*.png -filter -diff -merge -text
+Assets/Ninefold/ArtProduction/VisualRefresh01/*.fbx -filter -diff -merge -text

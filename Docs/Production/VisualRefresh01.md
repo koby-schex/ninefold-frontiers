@@ -1,17 +1,34 @@
-# World Five visual refresh, batch 01
+# World Five visual refresh: review batch 01
 
-Koby approved the Rift Forager sculpt as the new baseline. This additive draft stages actual replacement candidates for review, not a switch in live battles. Save data, current models, combat IDs, procedural map generation, objectives, navigation, and collision definitions are unchanged.
+The approved Rift Forager sculpt is the baseline. This draft imports separate replacement candidates; it does not replace assets in the live game, register a runtime catalog, modify saves, or affect units, objectives, map generation, cover, UI or battle rules.
 
-## Staged in this PR
+| Candidate | Content |
+| --- | --- |
+| Ashbound | All six reviewed species variants from the existing roster; distinctive gear and silhouettes; per-actor skin, base color, URP metallic/smoothness, and six in-place clips (idle, move, attack, hit, heal, defeat). Each is one skinned mesh/material and seventeen bones, with roughly 36–39k triangles at this stage. |
+| Fractured Meridian | Modular low/tall slate, a salvage screen, decorative fracture scatter, and a 6 m ground tile. One mesh/material per FBX, using shared cover or tiling ground color, normal, and metallic/smoothness maps. These are render assets, not colliders. |
+| Contact VFX | Original stone chip, settling ash, and fracture stress flipbooks. Transparent start/end, padded atlas frames. Review shader only; no gameplay event or contact timing is changed. |
 
-- **Rift Forager:** FBX from the approved sculpt; 35,984 triangles versus the source's 68,640; one skinned mesh and one material, 17 joints. 1K base color and URP metallic/smoothness. Six first-pass in-place motions: idle, moving, attack, hit, heal, defeat. The visual parts follow an exact rig, but these are not final animations. Further finish should include a normal map, texture cleanup, character-specific motion tuning, and a measured distant LOD if profiling calls for it.
-- **Fractured Meridian:** re-usable low slate cover, tall slate cover, salvage screen, and decorative fracture scatter. Each FBX is one mesh with UVs; 3,606–6,114 triangles each. The Blender textures are not baked into these FBXs. Review-only environments should distinguish untraversable cover from decorative scatter. Set dressing cannot change combat footprints or hide standing units.
-- Other Ashbound and playable actors belong in further review batches. A source sculpt is not a production replacement. Check locked World Five references for each silhouette and equipment family; in particular Riftwalker is legless, while Rift Forager's crescent is living anatomy and the route reader is external. Don't treat unsupported design details as new lore.
+The limited copies in this draft are ordinary Git blobs so a private review checkout gets complete assets. All other repository LFS rules remain unchanged. Editable studio sources live outside the shipped runtime content.
 
-## Verify
+## Repeatable verification
 
-`blender -b -t 2 --python-exit-code 1 --python BuildTools/Art/verify_visual_refresh_01.py -- Assets/Ninefold/ArtProduction/VisualRefresh01`
+```sh
+blender -b -t 2 --python-exit-code 1 \
+  --python BuildTools/Art/verify_visual_refresh_01.py \
+  -- Assets/Ninefold/ArtProduction/VisualRefresh01
+```
 
-In Unity, run **Ninefold > Art > Build Rift Forager Visual Refresh Review Prefab**. The command imports the six actions and builds an isolated URP prefab and controller. It never assigns a battle catalog entry. The command creates a new review folder; it refuses to overwrite an existing output. The imported model's settings are changed only in this new asset area.
+This round-trips every FBX and asserts geometry, materials/UVs, clean bounds, skin weights, and pose movement across all six clip types for each actor. It is not a native Unity player build.
 
-Before live rollout: verify native Unity import, normal portrait battle-camera readability and idle/move/attack/hit timing, portrait silhouettes against both slate and salvage, and device performance with multiple active units on the oldest supported iPhone class plus the iPhone 14 test device. Compare an authored and a generated map. Stage exact approved unit/cover mappings only after those checks. Preserve current fallbacks and do not change collision or mission rules. No native Unity or iPhone pass is claimed.
+To prepare Unity review, run **Ninefold > Art > Visual Refresh > Build Meridian Art Review Scene**. It builds missing prefabs and a separate 58° portrait review scene with all six Ashbound, tiled terrain, and fixed visual-effects samples. The generated review scene is selected but never added to the production build. Open it and use portrait aspect in Game View. The review factory refuses to overwrite a generated scene. **Build Rift Forager Review Prefab** makes just that one actor for inspection.
+
+## Rollout gates
+
+1. Verify real Unity import, portrait battle-camera readability, rig clearances and motion. Compare the six roles on shared and contrasting backdrops. Add material and normal-map refinement and distant LODs where the tactical silhouette or profiling calls for it.
+2. Profile on the oldest supported iPhone class and spot-check on iPhone 14, with multiple active units. Do not present workstation asset tests as device performance.
+3. Enable exact gameplay identities only after approval and performance verification. Keep fallback actors. In authored and generated battles, preserve the existing tactical cover footprints, marker hierarchy, collision, and map rules; test both.
+4. Remaining playable bonds, native creatures, other worlds' kits, and the broader visual effects are later batches. Vaskel/Riftwalker is still a separate study; match the locked art before a production replacement. Riftwalker has no legs. Review assets do not add new lore.
+
+## Direction update
+
+Terrain direction is approved. First Ashbound candidates still need more distinct, realistic shapes at battle zoom before replacement. Reference-based traits and unapproved design interpretations must not be conflated.

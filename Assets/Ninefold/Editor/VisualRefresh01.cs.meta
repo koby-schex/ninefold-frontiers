@@ -1,1 +1,8 @@
-fileFormatVersion: 2\nguid: ee5a870a4221f637b10e2279491be79b\nMonoImporter:\n  externalObjects: {}\n  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n
+fileFormatVersion: 2
+guid: ee5a870a4221f637b10e2279491be79b
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
