@@ -26,3 +26,5 @@ This is a production checklist, not lore or a claim that any asset is AAA-ready.
 | Salvage screen, fracture scatter, tile, remaining reusable scenery | First textured screen, fracture scatter and tile review meshes exist. | The crafted salvage, decorative scatter and seamed tile each have separately checked variants. Other reusable scenery still needs per-piece finish and native review. No map layout/generation work in this pass. |
 
 Print test measurements next to their conditions and leave uncertain design details in the review queue. Add other existing 3D families here as they become visible in the production asset inventory; do not count placeholders or every repeated map placement as a finished asset.
+
+**Stance checkpoint:** Striker, Witness and Seer now have separate sculpted/baked one-clip candidates; see `AshboundStance04.md` for multi-angle evidence. Their complete controller clip sets and live Unity/iPhone reviews are still open. Do not replace the original role bindings with these single clips.

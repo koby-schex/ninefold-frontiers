@@ -1,0 +1,103 @@
+{
+    "angles_deg": [
+        -55,
+        -27,
+        0,
+        27,
+        55
+    ],
+    "pitch_deg": 58,
+    "mask_size": 160,
+    "clip_qc": {
+        "PartedStriker": {
+            "triangles": 30264,
+            "staged_clip": "BraceTurn",
+            "foot_drift_m": 6.014238617006113e-07,
+            "selected_joint_travel_m": 0.3058226664451706,
+            "head_rotation_deg": 44.15915032389715
+        },
+        "CampWitness": {
+            "triangles": 32416,
+            "staged_clip": "Attentive",
+            "foot_drift_m": 6.558204020460065e-07,
+            "selected_joint_travel_m": 0.0516168141026458,
+            "head_rotation_deg": 32.711821576847484
+        },
+        "AfterechoSeer": {
+            "triangles": 32242,
+            "staged_clip": "StrainLoop",
+            "foot_drift_m": 4.4759328055011003e-07,
+            "selected_joint_travel_m": 0.2508396487705679,
+            "head_rotation_deg": 25.99277324500918
+        }
+    },
+    "silhouette_iou": {
+        "PartedStriker_vs_CampWitness": {
+            "old": {
+                "mean": 0.7038573190852031,
+                "values": [
+                    0.66227,
+                    0.67871,
+                    0.70341,
+                    0.73146,
+                    0.74345
+                ]
+            },
+            "new": {
+                "mean": 0.4100133882977811,
+                "values": [
+                    0.38744,
+                    0.36159,
+                    0.41898,
+                    0.46789,
+                    0.41417
+                ]
+            }
+        },
+        "CampWitness_vs_AfterechoSeer": {
+            "old": {
+                "mean": 0.8219583947571373,
+                "values": [
+                    0.83098,
+                    0.82184,
+                    0.82707,
+                    0.81671,
+                    0.81319
+                ]
+            },
+            "new": {
+                "mean": 0.4329202203197758,
+                "values": [
+                    0.38938,
+                    0.42997,
+                    0.44942,
+                    0.45532,
+                    0.44051
+                ]
+            }
+        },
+        "PartedStriker_vs_AfterechoSeer": {
+            "old": {
+                "mean": 0.711425318240984,
+                "values": [
+                    0.66306,
+                    0.68406,
+                    0.7252,
+                    0.77135,
+                    0.71345
+                ]
+            },
+            "new": {
+                "mean": 0.42415559237035383,
+                "values": [
+                    0.36562,
+                    0.41228,
+                    0.4845,
+                    0.44564,
+                    0.41274
+                ]
+            }
+        }
+    },
+    "limitations": "Rasterized review silhouettes at matched height; not phone recognition, collision certification, or device benchmarking."
+}
