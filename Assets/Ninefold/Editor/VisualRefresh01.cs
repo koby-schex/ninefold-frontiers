@@ -14,25 +14,52 @@ namespace Ninefold.Editor
         private static readonly string[] Actors = { "RiftForager", "PartedStriker", "SeamCastigator",
             "AnchorWrecker", "AfterechoSeer", "CampWitness" };
         private const string ReviewStageName = "MeridianReview";
+        private enum ActorStudy { Baseline, Grounded, Transitions, Wrecker, ForagerLife, CastigatorLife }
         private static readonly string[] Motions = { "Idle", "Moving", "Attack", "Hit", "Heal", "Defeat" };
 
         [MenuItem("Ninefold/Art/Visual Refresh/Build Rift Forager Review Prefab")]
         internal static void Build() => BuildActor("RiftForager");
 
-        private static GameObject BuildActor(string name, bool gameLook = false)
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Grounded Rift Forager Motion Prefab")]
+        internal static void BuildGroundedRiftForager() => BuildActor("RiftForager", true, ActorStudy.Grounded);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Rift Forager Transition Review Prefab")]
+        internal static void BuildForagerTransitions() => BuildActor("RiftForager", true, ActorStudy.Transitions);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Detailed Wrecker Motion Review Prefab")]
+        internal static void BuildDetailedWrecker() => BuildActor("AnchorWrecker", true, ActorStudy.Wrecker);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Living Motion Rift Forager Review Prefab")]
+        internal static void BuildLifeForager() => BuildActor("RiftForager", true, ActorStudy.ForagerLife);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Living Motion Seam Castigator Review Prefab")]
+        internal static void BuildLifeCastigator() => BuildActor("SeamCastigator", true, ActorStudy.CastigatorLife);
+
+        private static GameObject BuildActor(string name, bool gameLook = false, ActorStudy study = ActorStudy.Baseline)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before building a review prefab.");
-            string outputName = name + (gameLook ? "GameLookReview" : "Review");
+            string outputName = name + (study == ActorStudy.Grounded ? "GroundedMotionReview" :
+                study == ActorStudy.Transitions ? "TransitionReview" :
+                study == ActorStudy.Wrecker ? "DetailedMotionReview" :
+                study == ActorStudy.ForagerLife || study == ActorStudy.CastigatorLife ? "LivingMotionReview" :
+                gameLook ? "GameLookReview" : "Review");
             string output = Root + "/" + outputName;
             if (AssetDatabase.IsValidFolder(output))
                 throw new InvalidOperationException("Review output already exists. Keep or rename it before generating another.");
-            var modelPath = Root + "/" + name + ".fbx";
+            string sourceName = study == ActorStudy.Grounded ? name + "_GroundedWalk" :
+                study == ActorStudy.Transitions ? name + "_MotionTransitions" :
+                study == ActorStudy.ForagerLife ? name + "_AliveInteraction" :
+                study == ActorStudy.Wrecker || study == ActorStudy.CastigatorLife ? name + "_Textured-Motion" : name;
+            var modelPath = Root + "/" + sourceName + ".fbx";
             var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
-            var color = ImportMap(name + (gameLook ? "_GameLookBaseColor.png" : "_BaseColor.png"), true, false);
-            var finish = ImportMap(name + (gameLook ? "_GameLookMetallicSmoothness.png" : "_URPFinish.png"),
-                false, true);
-            var normal = gameLook ? ImportMap(name + "_GameLookNormal.png", false, false, true) : null;
+            bool detailedAtlas = study == ActorStudy.Wrecker || study == ActorStudy.CastigatorLife;
+            var color = ImportMap(detailedAtlas ? name + "V3_BaseColor.png" :
+                name + (gameLook ? "_GameLookBaseColor.png" : "_BaseColor.png"), true, false);
+            var finish = ImportMap(detailedAtlas ? name + "V3_URPFinish.png" :
+                name + (gameLook ? "_GameLookMetallicSmoothness.png" : "_URPFinish.png"), false, true);
+            var normal = gameLook ? ImportMap(name + (detailedAtlas ? "V3_Normal.png" : "_GameLookNormal.png"),
+                false, false, true) : null;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (importer == null || color == null || finish == null || shader == null || (gameLook && normal == null))
                 throw new InvalidOperationException("Missing source assets or URP Lit shader for " + name + ".");
@@ -66,8 +93,9 @@ namespace Ninefold.Editor
                 var root = PrefabUtility.InstantiatePrefab(model, scene) as GameObject;
                 if (root == null) throw new InvalidOperationException("Failed to instantiate review mesh.");
                 var skin = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+                int expectedBones = study == ActorStudy.CastigatorLife ? 18 : 17;
                 if (skin.sharedMesh == null || skin.sharedMesh.subMeshCount != 1 ||
-                    skin.sharedMesh.GetIndexCount(0) / 3 > 43000 || skin.bones.Length != 17)
+                    skin.sharedMesh.GetIndexCount(0) / 3 > 43000 || skin.bones.Length != expectedBones)
                     throw new InvalidOperationException("Review mesh did not meet the verified skin or geometry budget.");
                 var material = new Material(shader);
                 material.SetTexture("_BaseMap", color);
@@ -236,7 +264,143 @@ namespace Ninefold.Editor
             }
         }
 
-        private static void PlaceTerrain(string name, Vector3 position, Material material,
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Chipped Slate Review Prefabs")]
+        internal static void BuildChippedSlatePrefabs()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play mode before creating review prefabs.");
+            const string folder = "ChippedSlateNearReview";
+            string output = Root + "/" + folder;
+            if (AssetDatabase.IsValidFolder(output))
+                throw new InvalidOperationException("Rename the existing review folder to avoid overwriting it.");
+            if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(Root, folder)))
+                throw new InvalidOperationException("Could not create slate review output.");
+
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var material = TerrainMaterial(output, "MF_ChippedSlate", false);
+                var names = new[] { "MF_LowSlabCover_Chipped", "MF_TallSlabCover_Chipped" };
+                GameObject last = null;
+                foreach (string name in names)
+                {
+                    var prop = PlaceTerrain(name, Vector3.zero, material, scene);
+                    last = PrefabUtility.SaveAsPrefabAsset(prop, output + "/" + name + "Review.prefab");
+                    if (last == null)
+                        throw new InvalidOperationException("Could not save review prefab for " + name);
+                }
+                AssetDatabase.SaveAssets();
+                Selection.activeObject = last;
+                Debug.Log("Chipped slate near-view review prefabs created. Live cover assets were not edited.");
+            }
+            catch
+            {
+                AssetDatabase.DeleteAsset(output);
+                throw;
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Slate Near and Mid LOD Review Prefabs")]
+        internal static void BuildSlateLodReview()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play mode before creating review prefabs.");
+            const string folder = "ChippedSlateLodReview";
+            string output = Root + "/" + folder;
+            if (AssetDatabase.IsValidFolder(output))
+                throw new InvalidOperationException("Rename the existing review folder to avoid overwriting it.");
+            if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(Root, folder)))
+                throw new InvalidOperationException("Could not create slate LOD review output.");
+
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var material = TerrainMaterial(output, "MF_ChippedSlate", false);
+                GameObject last = null;
+                foreach (string name in new[] { "MF_LowSlabCover", "MF_TallSlabCover" })
+                {
+                    var root = new GameObject(name + "NearMidReview");
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+                    var high = PlaceTerrain(name + "_Chipped", Vector3.zero, material, scene);
+                    var mid = PlaceTerrain(name + "_Mobile", Vector3.zero, material, scene);
+                    high.transform.SetParent(root.transform, false);
+                    mid.transform.SetParent(root.transform, false);
+                    var group = root.AddComponent<LODGroup>();
+                    group.SetLODs(new[] {
+                        new LOD(.34f, high.GetComponentsInChildren<Renderer>()),
+                        new LOD(.001f, mid.GetComponentsInChildren<Renderer>())
+                    });
+                    group.RecalculateBounds();
+                    last = PrefabUtility.SaveAsPrefabAsset(root, output + "/" + name + "LodReview.prefab");
+                    if (last == null)
+                        throw new InvalidOperationException("Could not save LOD review prefab for " + name);
+                }
+                AssetDatabase.SaveAssets();
+                Selection.activeObject = last;
+                Debug.Log("Review-only slate LOD prefabs created. No live props, collisions or scenes changed.");
+            }
+            catch
+            {
+                AssetDatabase.DeleteAsset(output);
+                throw;
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Crafted Salvage Screen Review Prefab")]
+        internal static void BuildCraftedSalvageReview() => BuildStaticArtReview(
+            "MF_SalvageScreen_Crafted", "CraftedSalvageScreenReview", "MF_SalvageAtlas", false);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Baked Ilyth Review Prefab")]
+        internal static void BuildBakedIlythReview() => BuildStaticArtReview(
+            "Ilyth_Great_Strider_Baked_Review", "BakedIlythReview", "Ilyth", true);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Crafted Fracture Scatter Review Prefab")]
+        internal static void BuildCraftedFractureScatter() => BuildStaticArtReview(
+            "MF_FractureScatter_Crafted", "CraftedFractureScatterReview", "MF_FractureAtlas", false);
+
+        [MenuItem("Ninefold/Art/Visual Refresh/Build Crafted Outwash Tile Review Prefab")]
+        internal static void BuildCraftedOutwash() => BuildStaticArtReview(
+            "MF_GroundOutwash_Crafted", "CraftedOutwashReview", "MF_OutwashSurface", false, true);
+
+        private static void BuildStaticArtReview(string sourceName, string folder, string atlas, bool ilyth, bool tiling = false)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play mode before creating a review prefab.");
+            string output = Root + "/" + folder;
+            if (AssetDatabase.IsValidFolder(output))
+                throw new InvalidOperationException("Review folder already exists. Keep or rename it first.");
+            if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(Root, folder)))
+                throw new InvalidOperationException("Could not create the isolated review folder.");
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var material = TerrainMaterial(output, atlas, tiling, ilyth);
+                var root = PlaceTerrain(sourceName, Vector3.zero, material, scene);
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, output + "/" + folder + ".prefab");
+                if (saved == null) throw new InvalidOperationException("Unity could not create the review prefab.");
+                AssetDatabase.SaveAssets();
+                Selection.activeObject = saved;
+            }
+            catch
+            {
+                AssetDatabase.DeleteAsset(output);
+                throw;
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private static GameObject PlaceTerrain(string name, Vector3 position, Material material,
             UnityEngine.SceneManagement.Scene scene)
         {
             string path = Root + "/" + name + ".fbx";
@@ -251,6 +415,7 @@ namespace Ninefold.Editor
             var prop = (GameObject)PrefabUtility.InstantiatePrefab(asset, scene);
             prop.GetComponentInChildren<MeshRenderer>().sharedMaterial = material;
             prop.transform.position = position;
+            return prop;
         }
 
         private static void PlaceContactStudy(string stage, string name, Vector3 position, Color tint, float frame)
@@ -280,14 +445,17 @@ namespace Ninefold.Editor
             sample.transform.localScale = Vector3.one * .96f;
         }
 
-        private static Material TerrainMaterial(string stage, string prefix, bool tiling)
+        private static Material TerrainMaterial(string stage, string prefix, bool tiling, bool ilyth = false)
         {
             var color = ImportMap(prefix + "_BaseColor.png", true, false, false, tiling, 2048);
-            var normal = ImportMap(prefix + "_Normal.png", false, false, true, tiling, 2048);
-            var finish = ImportMap(prefix + "_MetallicSmoothness.png", false, true, false, tiling, 2048);
+            var normal = ImportMap(prefix + (ilyth ? "_Normal_OpenGL.png" : "_Normal.png"),
+                false, false, true, tiling, 2048);
+            var finish = ImportMap(prefix + (ilyth ? "_Unity_MetallicSmoothness.png" : "_MetallicSmoothness.png"),
+                false, true, false, tiling, 2048);
+            var emission = ilyth ? ImportMap(prefix + "_Emission.png", true, false, false, false, 2048) : null;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (color == null || normal == null || finish == null || shader == null)
-                throw new InvalidOperationException("Missing world surface maps: " + prefix);
+            if (color == null || normal == null || finish == null || shader == null || (ilyth && emission == null))
+                throw new InvalidOperationException("Missing review surface maps: " + prefix);
             var mat = new Material(shader);
             mat.SetTexture("_BaseMap", color);
             mat.SetTexture("_BumpMap", normal);
@@ -297,6 +465,12 @@ namespace Ninefold.Editor
             mat.SetFloat("_SmoothnessTextureChannel", 0f);
             mat.EnableKeyword("_METALLICSPECGLOSSMAP");
             mat.EnableKeyword("_NORMALMAP");
+            if (ilyth)
+            {
+                mat.SetTexture("_EmissionMap", emission);
+                mat.SetColor("_EmissionColor", Color.white);
+                mat.EnableKeyword("_EMISSION");
+            }
             AssetDatabase.CreateAsset(mat, stage + "/" + prefix + ".mat");
             return mat;
         }
